@@ -26,29 +26,53 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
 ### 3. Database Setup
-1. Create a Supabase project at https://supabase.com
-2. Go to SQL Editor in your Supabase dashboard
-3. Copy and paste the contents of `supabase-schema.sql`
-4. Run the SQL to create all tables and policies
 
-### 4. Gmail SMTP Setup
+1. **Create a Supabase project** at https://supabase.com
+2. **Go to SQL Editor** in your Supabase dashboard
+3. **Copy and paste** the contents of `database-schema.sql`
+4. **Click "Run"** to execute the SQL script
+
+The script will:
+- Clean up any existing tables automatically
+- Create all required tables (profiles, events, registrations)
+- Set up proper permissions and triggers
+- Disable RLS for easier development
+
+**Verification:**
+- After running the script, you should see "Setup complete!" message
+- Run `verify-setup.sql` to double-check everything is working
+
+### 4. Supabase Authentication Setup (Important!)
+
+**Disable Email Confirmation for Development:**
+1. In your Supabase dashboard, go to **Authentication** → **Settings**
+2. Scroll down to **Email Auth** section
+3. **Turn OFF** "Enable email confirmations"
+4. Click **Save**
+
+This allows users to sign in immediately without email verification during development.
+
+### 5. Gmail SMTP Setup (Optional)
 1. Enable 2-factor authentication on Gmail
 2. Go to Google Account → Security → 2-Step Verification → App passwords
 3. Generate an app password for "Mail"
 4. Use this password in EMAIL_PASS (not your regular Gmail password)
 
-### 5. Run the Application
+### 6. Run the Application
 ```bash
 npm run dev
 ```
 
 Visit http://localhost:3000
 
-### 6. Create Admin User
-1. Sign up through the application
-2. In Supabase dashboard → Table Editor → profiles
-3. Find your user and change `role` from 'user' to 'admin'
-4. Refresh the application
+### 7. Create Admin User
+1. Sign up through the application (profile will be created automatically)
+2. In Supabase dashboard → SQL Editor, run:
+   ```sql
+   UPDATE profiles SET role = 'admin' WHERE email = 'your-email@example.com';
+   ```
+3. Replace 'your-email@example.com' with your actual email
+4. Refresh the application to see admin features
 
 ## Features Overview
 
@@ -89,21 +113,47 @@ src/
 
 ### Common Issues
 
-1. **Supabase Connection Error**
+1. **"Email not confirmed" Error**
+   - Go to Supabase Dashboard → Authentication → Settings
+   - Turn OFF "Enable email confirmations" 
+   - This allows immediate login without email verification
+   - For production, you can enable this and set up proper email templates
+
+2. **"Row violates row-level security policy" Error**
+   - Use `supabase-schema-simple.sql` for development (RLS disabled)
+   - Or use `supabase-schema-fixed.sql` and run `debug-triggers.sql` to check triggers
+   - If still having issues, manually disable RLS: `ALTER TABLE profiles DISABLE ROW LEVEL SECURITY;`
+   - The app has multiple fallback methods for profile creation
+
+2. **Supabase Connection Error**
    - Check your URL and keys in `.env.local`
    - Ensure RLS policies are set up correctly
+   - Verify your Supabase project is active
 
-2. **Email Not Sending**
+3. **Profile Not Created on Signup**
+   - Run `debug-triggers.sql` to check if triggers exist
+   - Check browser console for JavaScript errors
+   - Try the simple schema without RLS first
+   - The app has multiple fallback methods:
+     1. Database trigger (automatic)
+     2. Manual creation in signup function
+     3. API endpoint backup
+   - Check Supabase logs in the dashboard for errors
+
+4. **Email Not Sending**
    - Verify Gmail app password (not regular password)
    - Check if 2FA is enabled on Gmail account
+   - Test with a simple email first
 
-3. **QR Code Not Generating**
+5. **QR Code Not Generating**
    - Check browser console for errors
    - Ensure qrcode package is installed
+   - Verify registration was successful
 
-4. **Certificate Download Fails**
+6. **Certificate Download Fails**
    - Check if user attended the event
    - Verify PDFKit is working properly
+   - Ensure user has proper permissions
 
 ### Development Tips
 
