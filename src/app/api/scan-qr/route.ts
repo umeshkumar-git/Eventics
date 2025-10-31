@@ -1,0 +1,54 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { supabase } from '@/lib/supabase'
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { qr_data } = body
+
+    // Parse QR code data
+    let parsedData
+    try {
+      parsedData = JSON.parse(qr_data)
+    } catch (parseError) {
+      return NextResponse.json({ error: 'Invalid QR code format' }, { status: 400 })
+    }
+
+    const { eventId, userId, registrationId } = parsedData
+
+    // Verify registration exists
+    const { data: registration, error: regError } = await supabase
+      .from('registrations')
+      .select(`
+        *,
+        events (title, date),
+        profiles (full_name, email)
+      `)
+      .eq('id', registrationId)
+      .eq('event_id', eventId)
+      .eq('user_id', userId)
+      .single()
+
+    if (regError || !registration) {
+      return NextResponse.json({ error: 'Invalid registration' }, { status: 404 })
+    }
+
+    // Mark as attended
+    const { error: updateError } = await supabase
+      .from('registrations')
+      .update({ attended: true })
+      .eq('id', registrationId)
+
+    if (updateError) throw updateError
+
+    return NextResponse.json({
+      success: true,
+      participant: registration.profiles.full_name,
+      event: registration.events.title,
+      already_attended: registration.attended
+    })
+  } catch (error) {
+    console.error('Error scanning QR code:', error)
+    return NextResponse.json({ error: 'Failed to process QR code' }, { status: 500 })
+  }
+}

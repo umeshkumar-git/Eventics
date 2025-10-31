@@ -1,0 +1,548 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { Navbar } from '@/components/layout/navbar'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
+import { supabase } from '@/lib/supabase'
+import { getCurrentUser, getUserProfile } from '@/lib/auth'
+import { Plus, Edit, Trash2, QrCode, BarChart3 } from 'lucide-react'
+import Link from 'next/link'
+
+interface Event {
+  id: string
+  title: string
+  description: string
+  date: string
+  time: string
+  location: string
+  max_participants: number
+  created_at: string
+}
+
+interface Registration {
+  id: string
+  event_id: string
+  user_id: string
+  qr_code: string
+  attended: boolean
+  registered_at: string
+  profiles: {
+    full_name: string
+    email: string
+  }
+}
+
+export default function AdminPage() {
+  const [events, setEvents] = useState<Event[]>([])
+  const [registrations, setRegistrations] = useState<Registration[]>([])
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const [isAnalyticsDialogOpen, setIsAnalyticsDialogOpen] = useState(false)
+  const [user, setUser] = useState<any>(null)
+  const [profile, setProfile] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  // Form state
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    date: '',
+    time: '',
+    location: '',
+    max_participants: 50
+  })
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const currentUser = await getCurrentUser()
+        if (!currentUser) {
+          window.location.href = '/'
+          return
+        }
+
+        const userProfile = await getUserProfile(currentUser.id)
+        if (userProfile.role !== 'admin') {
+          window.location.href = '/dashboard'
+          return
+        }
+
+        setUser(currentUser)
+        setProfile(userProfile)
+        await loadEvents()
+      } catch (error) {
+        console.error('Error loading data:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadData()
+  }, [])
+
+  const loadEvents = async () => {
+    const { data, error } = await supabase
+      .from('events')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Error loading events:', error)
+      return
+    }
+
+    setEvents(data || [])
+  }
+
+  const loadRegistrations = async (eventId: string) => {
+    const { data, error } = await supabase
+      .from('registrations')
+      .select(`
+        *,
+        profiles (
+          full_name,
+          email
+        )
+      `)
+      .eq('event_id', eventId)
+
+    if (error) {
+      console.error('Error loading registrations:', error)
+      return
+    }
+
+    setRegistrations(data || [])
+  }
+
+  const handleCreateEvent = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    try {
+      const { error } = await supabase
+        .from('events')
+        .insert({
+          ...formData,
+          created_by: user.id
+        })
+
+      if (error) throw error
+
+      setIsCreateDialogOpen(false)
+      setFormData({
+        title: '',
+        description: '',
+        date: '',
+        time: '',
+        location: '',
+        max_participants: 50
+      })
+      await loadEvents()
+    } catch (error) {
+      console.error('Error creating event:', error)
+      alert('Failed to create event')
+    }
+  }
+
+  const handleEditEvent = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!selectedEvent) return
+
+    try {
+      const { error } = await supabase
+        .from('events')
+        .update(formData)
+        .eq('id', selectedEvent.id)
+
+      if (error) throw error
+
+      setIsEditDialogOpen(false)
+      setSelectedEvent(null)
+      await loadEvents()
+    } catch (error) {
+      console.error('Error updating event:', error)
+      alert('Failed to update event')
+    }
+  }
+
+  const handleDeleteEvent = async (eventId: string) => {
+    if (!confirm('Are you sure you want to delete this event?')) return
+
+    try {
+      const { error } = await supabase
+        .from('events')
+        .delete()
+        .eq('id', eventId)
+
+      if (error) throw error
+
+      await loadEvents()
+    } catch (error) {
+      console.error('Error deleting event:', error)
+      alert('Failed to delete event')
+    }
+  }
+
+  const handleMarkAttendance = async (registrationId: string, attended: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('registrations')
+        .update({ attended })
+        .eq('id', registrationId)
+
+      if (error) throw error
+
+      // Reload registrations
+      if (selectedEvent) {
+        await loadRegistrations(selectedEvent.id)
+      }
+    } catch (error) {
+      console.error('Error updating attendance:', error)
+      alert('Failed to update attendance')
+    }
+  }
+
+  const openEditDialog = (event: Event) => {
+    setSelectedEvent(event)
+    setFormData({
+      title: event.title,
+      description: event.description,
+      date: event.date,
+      time: event.time,
+      location: event.location,
+      max_participants: event.max_participants
+    })
+    setIsEditDialogOpen(true)
+  }
+
+  const openAnalyticsDialog = async (event: Event) => {
+    setSelectedEvent(event)
+    await loadRegistrations(event.id)
+    setIsAnalyticsDialogOpen(true)
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div>Loading...</div>
+      </div>
+    )
+  }
+
+  const getEventStats = () => {
+    if (!selectedEvent) return { total: 0, attended: 0 }
+    
+    const total = registrations.length
+    const attended = registrations.filter(r => r.attended).length
+    
+    return { total, attended }
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div className="mb-8 flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+            <p className="mt-2 text-gray-600">Manage events and registrations</p>
+          </div>
+          <div className="flex space-x-4">
+            <Link href="/admin/scanner">
+              <Button variant="outline">
+                <QrCode className="w-4 h-4 mr-2" />
+                QR Scanner
+              </Button>
+            </Link>
+            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Event
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Event</DialogTitle>
+                  <DialogDescription>
+                    Fill in the details to create a new event.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleCreateEvent} className="space-y-4">
+                  <div>
+                    <Label htmlFor="title">Title</Label>
+                    <Input
+                      id="title"
+                      value={formData.title}
+                      onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea
+                      id="description"
+                      value={formData.description}
+                      onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="date">Date</Label>
+                      <Input
+                        id="date"
+                        type="date"
+                        value={formData.date}
+                        onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="time">Time</Label>
+                      <Input
+                        id="time"
+                        type="time"
+                        value={formData.time}
+                        onChange={(e) => setFormData(prev => ({ ...prev, time: e.target.value }))}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="location">Location</Label>
+                    <Input
+                      id="location"
+                      value={formData.location}
+                      onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="max_participants">Max Participants</Label>
+                    <Input
+                      id="max_participants"
+                      type="number"
+                      value={formData.max_participants}
+                      onChange={(e) => setFormData(prev => ({ ...prev, max_participants: parseInt(e.target.value) }))}
+                      required
+                    />
+                  </div>
+                  <Button type="submit" className="w-full">Create Event</Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+
+        <div className="grid gap-6">
+          {events.map((event) => (
+            <Card key={event.id}>
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle>{event.title}</CardTitle>
+                    <CardDescription>{event.description}</CardDescription>
+                  </div>
+                  <div className="flex space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openAnalyticsDialog(event)}
+                    >
+                      <BarChart3 className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditDialog(event)}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDeleteEvent(event.id)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div>
+                    <span className="font-medium">Date:</span> {new Date(event.date).toLocaleDateString()}
+                  </div>
+                  <div>
+                    <span className="font-medium">Time:</span> {event.time}
+                  </div>
+                  <div>
+                    <span className="font-medium">Location:</span> {event.location}
+                  </div>
+                  <div>
+                    <span className="font-medium">Max Participants:</span> {event.max_participants}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Edit Event Dialog */}
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Event</DialogTitle>
+              <DialogDescription>
+                Update the event details.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleEditEvent} className="space-y-4">
+              <div>
+                <Label htmlFor="edit-title">Title</Label>
+                <Input
+                  id="edit-title"
+                  value={formData.title}
+                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-description">Description</Label>
+                <Textarea
+                  id="edit-description"
+                  value={formData.description}
+                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="edit-date">Date</Label>
+                  <Input
+                    id="edit-date"
+                    type="date"
+                    value={formData.date}
+                    onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-time">Time</Label>
+                  <Input
+                    id="edit-time"
+                    type="time"
+                    value={formData.time}
+                    onChange={(e) => setFormData(prev => ({ ...prev, time: e.target.value }))}
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="edit-location">Location</Label>
+                <Input
+                  id="edit-location"
+                  value={formData.location}
+                  onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-max-participants">Max Participants</Label>
+                <Input
+                  id="edit-max-participants"
+                  type="number"
+                  value={formData.max_participants}
+                  onChange={(e) => setFormData(prev => ({ ...prev, max_participants: parseInt(e.target.value) }))}
+                  required
+                />
+              </div>
+              <Button type="submit" className="w-full">Update Event</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Analytics Dialog */}
+        <Dialog open={isAnalyticsDialogOpen} onOpenChange={setIsAnalyticsDialogOpen}>
+          <DialogContent className="max-w-4xl">
+            <DialogHeader>
+              <DialogTitle>Event Analytics: {selectedEvent?.title}</DialogTitle>
+              <DialogDescription>
+                Registration and attendance statistics
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Total Registrations</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold">{getEventStats().total}</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Attended</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-green-600">{getEventStats().attended}</div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-semibold mb-4">Registrations</h3>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Registered At</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {registrations.map((registration) => (
+                      <TableRow key={registration.id}>
+                        <TableCell>{registration.profiles.full_name}</TableCell>
+                        <TableCell>{registration.profiles.email}</TableCell>
+                        <TableCell>
+                          {new Date(registration.registered_at).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={registration.attended ? 'default' : 'secondary'}>
+                            {registration.attended ? 'Attended' : 'Registered'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleMarkAttendance(registration.id, !registration.attended)}
+                          >
+                            {registration.attended ? 'Mark Absent' : 'Mark Present'}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  )
+}

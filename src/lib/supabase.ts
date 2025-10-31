@@ -1,0 +1,89 @@
+import { createClient } from '@supabase/supabase-js'
+import { createBrowserClient } from '@supabase/ssr'
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+export function createSupabaseClient() {
+    return createBrowserClient(supabaseUrl, supabaseAnonKey)
+}
+
+export type Database = {
+    public: {
+        Tables: {
+            events: {
+                Row: {
+                    id: string
+                    title: string
+                    description: string
+                    date: string
+                    time: string
+                    location: string
+                    max_participants: number
+                    created_at: string
+                    updated_at: string
+                    created_by: string
+                }
+                Insert: {
+                    id?: string
+                    title: string
+                    description: string
+                    date: string
+                    time: string
+                    location: string
+                    max_participants: number
+                    created_by: string
+                }
+                Update: {
+                    title?: string
+                    description?: string
+                    date?: string
+                    time?: string
+                    location?: string
+                    max_participants?: number
+                }
+            }
+            registrations: {
+                Row: {
+                    id: string
+                    event_id: string
+                    user_id: string
+                    qr_code: string
+                    attended: boolean
+                    registered_at: string
+                }
+                Insert: {
+                    id?: string
+                    event_id: string
+                    user_id: string
+                    qr_code: string
+                    attended?: boolean
+                }
+                Update: {
+                    attended?: boolean
+                }
+            }
+            profiles: {
+                Row: {
+                    id: string
+                    email: string
+                    full_name: string
+                    role: 'admin' | 'user'
+                    created_at: string
+                }
+                Insert: {
+                    id: string
+                    email: string
+                    full_name: string
+                    role?: 'admin' | 'user'
+                }
+                Update: {
+                    full_name?: string
+                    role?: 'admin' | 'user'
+                }
+            }
+        }
+    }
+}

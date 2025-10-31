@@ -1,36 +1,267 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Eventics - College Event Management System
 
-## Getting Started
+A comprehensive event management system built with Next.js, Supabase, and modern web technologies.
 
-First, run the development server:
+## Features
 
-```bash
+### User Features
+- **Authentication**: Sign up/Sign in with Supabase Auth
+- **Event Discovery**: Browse available events with detailed information
+- **Event Registration**: Register for events with automatic QR code generation
+- **QR Code Management**: Receive QR codes via email and display in dashboard
+- **Certificate Generation**: Automatic certificate generation after event completion
+
+### Admin Features
+- **Event Management**: Create, edit, and delete events
+- **Registration Analytics**: View registration statistics and attendance data
+- **QR Code Scanner**: Scan participant QR codes to mark attendance
+- **Attendance Tracking**: Mark participants as attended/not attended
+- **Certificate Distribution**: Generate and email certificates to attendees
+
+## Tech Stack
+
+- **Frontend**: Next.js 14 + TypeScript + Tailwind CSS
+- **UI Components**: shadcn/ui (modern, accessible components)
+- **Backend**: Next.js API Routes
+- **Database**: Supabase (PostgreSQL)
+- **Authentication**: Supabase Auth
+- **File Storage**: Supabase Storage
+- **QR Code Generation**: qrcode npm package
+- **Email**: Nodemailer + Gmail SMTP
+- **Certificate Generation**: PDFKit
+- **Analytics**: Chart.js + react-chartjs-2
+
+## Database Schema
+
+### Tables
+
+#### profiles
+- `id` (uuid, primary key) - User ID from Supabase Auth
+- `email` (text) - User email
+- `full_name` (text) - User's full name
+- `role` (enum: 'admin' | 'user') - User role
+- `created_at` (timestamp) - Account creation time
+
+#### events
+- `id` (uuid, primary key) - Event ID
+- `title` (text) - Event title
+- `description` (text) - Event description
+- `date` (date) - Event date
+- `time` (time) - Event time
+- `location` (text) - Event location
+- `max_participants` (integer) - Maximum number of participants
+- `created_by` (uuid, foreign key) - Admin who created the event
+- `created_at` (timestamp) - Event creation time
+- `updated_at` (timestamp) - Last update time
+
+#### registrations
+- `id` (uuid, primary key) - Registration ID
+- `event_id` (uuid, foreign key) - Reference to events table
+- `user_id` (uuid, foreign key) - Reference to profiles table
+- `qr_code` (text) - Base64 encoded QR code image
+- `attended` (boolean) - Whether user attended the event
+- `registered_at` (timestamp) - Registration time
+
+## Setup Instructions
+
+### 1. Prerequisites
+- Node.js 18+ installed
+- Supabase account
+- Gmail account for SMTP
+
+### 2. Supabase Setup
+
+1. Create a new Supabase project
+2. Run the following SQL to create the database schema:
+
+\`\`\`sql
+-- Create profiles table
+CREATE TABLE profiles (
+  id UUID REFERENCES auth.users(id) PRIMARY KEY,
+  email TEXT NOT NULL,
+  full_name TEXT NOT NULL,
+  role TEXT DEFAULT 'user' CHECK (role IN ('admin', 'user')),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Create events table
+CREATE TABLE events (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  date DATE NOT NULL,
+  time TIME NOT NULL,
+  location TEXT NOT NULL,
+  max_participants INTEGER NOT NULL DEFAULT 50,
+  created_by UUID REFERENCES profiles(id) NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Create registrations table
+CREATE TABLE registrations (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  event_id UUID REFERENCES events(id) ON DELETE CASCADE NOT NULL,
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
+  qr_code TEXT NOT NULL,
+  attended BOOLEAN DEFAULT FALSE,
+  registered_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(event_id, user_id)
+);
+
+-- Enable Row Level Security
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE registrations ENABLE ROW LEVEL SECURITY;
+
+-- Create policies
+CREATE POLICY "Users can view all profiles" ON profiles FOR SELECT USING (true);
+CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
+
+CREATE POLICY "Anyone can view events" ON events FOR SELECT USING (true);
+CREATE POLICY "Admins can manage events" ON events FOR ALL USING (
+  EXISTS (
+    SELECT 1 FROM profiles 
+    WHERE profiles.id = auth.uid() 
+    AND profiles.role = 'admin'
+  )
+);
+
+CREATE POLICY "Users can view all registrations" ON registrations FOR SELECT USING (true);
+CREATE POLICY "Users can insert own registrations" ON registrations FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Admins can update registrations" ON registrations FOR UPDATE USING (
+  EXISTS (
+    SELECT 1 FROM profiles 
+    WHERE profiles.id = auth.uid() 
+    AND profiles.role = 'admin'
+  )
+);
+\`\`\`
+
+3. Get your Supabase URL and anon key from the project settings
+
+### 3. Gmail SMTP Setup
+
+1. Enable 2-factor authentication on your Gmail account
+2. Generate an App Password:
+   - Go to Google Account settings
+   - Security → 2-Step Verification → App passwords
+   - Generate a password for "Mail"
+3. Use this app password in your environment variables
+
+### 4. Environment Variables
+
+Create a \`.env.local\` file in the root directory:
+
+\`\`\`env
+# Supabase Configuration
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url_here
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key_here
+
+# Email Configuration (Gmail SMTP)
+EMAIL_USER=your_gmail_address@gmail.com
+EMAIL_PASS=your_gmail_app_password_here
+
+# App Configuration
+NEXTAUTH_SECRET=your_nextauth_secret_here
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+\`\`\`
+
+### 5. Installation
+
+\`\`\`bash
+# Install dependencies
+npm install
+
+# Run the development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+\`\`\`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 6. Create Admin User
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Sign up through the application
+2. In Supabase dashboard, go to Table Editor → profiles
+3. Find your user and change the \`role\` from 'user' to 'admin'
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Usage
 
-## Learn More
+### For Users
+1. Sign up/Sign in to the application
+2. Browse available events on the dashboard
+3. Click "Register for Event" to register
+4. Receive QR code via email and view it in dashboard
+5. Present QR code at event entrance
+6. Download certificate after event completion
 
-To learn more about Next.js, take a look at the following resources:
+### For Admins
+1. Access admin panel from the navbar
+2. Create new events with all details
+3. View event analytics and registrations
+4. Use QR scanner to mark attendance
+5. Generate and send certificates to attendees
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## API Endpoints
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- \`GET /api/events\` - Fetch all events
+- \`POST /api/events\` - Create new event (admin only)
+- \`POST /api/register\` - Register for event
+- \`POST /api/scan-qr\` - Scan QR code and mark attendance
+- \`POST /api/certificate\` - Generate and download certificate
 
-## Deploy on Vercel
+## Development
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Project Structure
+\`\`\`
+src/
+├── app/                    # Next.js app router pages
+│   ├── admin/             # Admin dashboard
+│   ├── api/               # API routes
+│   └── dashboard/         # User dashboard
+├── components/            # React components
+│   ├── auth/             # Authentication components
+│   ├── layout/           # Layout components
+│   └── ui/               # shadcn/ui components
+└── lib/                  # Utility libraries
+    ├── auth.ts           # Authentication helpers
+    ├── certificate.ts    # Certificate generation
+    ├── email.ts          # Email functionality
+    ├── qr-generator.ts   # QR code generation
+    └── supabase.ts       # Supabase client
+\`\`\`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Key Features Implementation
+
+1. **QR Code Generation**: Uses the \`qrcode\` library to generate unique QR codes containing event and user information
+2. **Email Integration**: Nodemailer with Gmail SMTP for sending registration confirmations and certificates
+3. **Certificate Generation**: PDFKit for creating professional certificates
+4. **Real-time Updates**: Supabase real-time subscriptions for live data updates
+5. **Role-based Access**: Admin and user roles with appropriate permissions
+
+## Deployment
+
+### Vercel Deployment
+1. Push code to GitHub
+2. Connect repository to Vercel
+3. Add environment variables in Vercel dashboard
+4. Deploy
+
+### Environment Variables for Production
+Make sure to update \`NEXT_PUBLIC_APP_URL\` to your production domain.
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
+
+## License
+
+MIT License - see LICENSE file for details.
+
+## Support
+
+For issues and questions, please create an issue in the GitHub repository.
