@@ -25,12 +25,30 @@ export function AuthForm() {
     try {
       if (isLogin) {
         await signIn(email, password)
+        router.push('/dashboard')
       } else {
-        await signUp(email, password, fullName)
+        const result = await signUp(email, password, fullName)
+        
+        if (result.user) {
+          // Try to create profile via API as backup
+          try {
+            await fetch('/api/create-profile', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ full_name: fullName }),
+            })
+          } catch (profileError) {
+            console.error('Profile creation via API failed:', profileError)
+          }
+          
+          router.push('/dashboard')
+        }
       }
-      router.push('/dashboard')
     } catch (err: any) {
-      setError(err.message)
+      console.error('Auth error:', err)
+      setError(err.message || 'An error occurred during authentication')
     } finally {
       setLoading(false)
     }
