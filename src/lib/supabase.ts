@@ -1,8 +1,13 @@
 import { createClient } from '@supabase/supabase-js'
 import { createBrowserClient } from '@supabase/ssr'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key'
+
+// Runtime check for production
+if (typeof window !== 'undefined' && supabaseUrl === 'https://placeholder.supabase.co') {
+  console.error('Supabase URL not configured. Please set NEXT_PUBLIC_SUPABASE_URL environment variable.')
+}
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 

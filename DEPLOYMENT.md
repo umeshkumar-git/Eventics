@@ -37,17 +37,19 @@ git push origin main
 6. Framework Preset should auto-detect as "Next.js"
 7. Click "Deploy"
 
-### 3. Environment Variables in Vercel
+### 3. Environment Variables in Vercel (CRITICAL!)
 1. In Vercel dashboard, go to your project
 2. Click "Settings" → "Environment Variables"
-3. Add all variables from your `.env.local`:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `EMAIL_USER`
-   - `EMAIL_PASS`
-   - `NEXTAUTH_SECRET`
-   - `NEXT_PUBLIC_APP_URL` (set to your Vercel domain)
+3. **MUST ADD** these variables (build will fail without them):
+   - `NEXT_PUBLIC_SUPABASE_URL` (your Supabase project URL)
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (your Supabase anon key)
+   - `SUPABASE_SERVICE_ROLE_KEY` (your Supabase service role key)
+   - `EMAIL_USER` (your Gmail address)
+   - `EMAIL_PASS` (your Gmail app password)
+   - `NEXTAUTH_SECRET` (any random string)
+   - `NEXT_PUBLIC_APP_URL` (your Vercel domain, e.g., https://your-app.vercel.app)
+
+**⚠️ Without these environment variables, the build will fail with "supabaseUrl is required" error.**
 
 ### 4. Deploy
 1. Click "Deploy" in Vercel
@@ -97,6 +99,7 @@ The following fixes were applied to resolve Vercel build issues:
 ## Troubleshooting
 
 ### Build Errors
+- **"supabaseUrl is required"**: Add environment variables in Vercel Settings
 - **"No Next.js version detected"**: Set Root Directory to `eventics` in Vercel
 - **"Function Runtimes must have a valid version"**: Removed conflicting vercel.json
 - **"createTransporter does not exist"**: Fixed - should be `createTransport`
