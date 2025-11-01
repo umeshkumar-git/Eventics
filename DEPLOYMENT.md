@@ -98,6 +98,7 @@ The following fixes were applied to resolve Vercel build issues:
 
 ### Build Errors
 - **"No Next.js version detected"**: Set Root Directory to `eventics` in Vercel
+- **"Function Runtimes must have a valid version"**: Removed conflicting vercel.json
 - **"createTransporter does not exist"**: Fixed - should be `createTransport`
 - **Buffer type errors**: Fixed with Uint8Array conversion
 - **PDFKit errors**: Fixed with dynamic imports and Node.js runtime
