@@ -3,6 +3,9 @@ import { supabase } from '@/lib/supabase'
 import { generateCertificate } from '@/lib/certificate'
 import { sendCertificateEmail } from '@/lib/email'
 
+// Force Node.js runtime for PDFKit compatibility
+export const runtime = 'nodejs'
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
@@ -38,7 +41,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Return certificate as downloadable file
-    return new NextResponse(certificateBuffer, {
+    return new Response(new Uint8Array(certificateBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="${event_title}-certificate.pdf"`,

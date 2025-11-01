@@ -1,10 +1,11 @@
-import PDFDocument from 'pdfkit'
-
 export async function generateCertificate(
   participantName: string,
   eventTitle: string,
   eventDate: string
 ): Promise<Buffer> {
+  // Dynamic import to avoid build issues
+  const PDFDocument = (await import('pdfkit')).default
+
   return new Promise((resolve, reject) => {
     try {
       const doc = new PDFDocument({ size: 'A4', layout: 'landscape' })
@@ -22,7 +23,7 @@ export async function generateCertificate(
 
       // Border
       doc.rect(50, 50, pageWidth - 100, pageHeight - 100)
-         .stroke('#2563eb', 3)
+         .stroke('#2563eb')
 
       // Title
       doc.fontSize(36)
