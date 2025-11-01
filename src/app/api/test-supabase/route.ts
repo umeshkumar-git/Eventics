@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 
 export const runtime = 'nodejs'
 
@@ -16,6 +15,8 @@ export async function GET() {
       }, { status: 500 })
     }
 
+    // Dynamic import to avoid build-time issues
+    const { createClient } = await import('@supabase/supabase-js')
     const supabase = createClient(supabaseUrl, supabaseKey)
     
     // Test connection by trying to fetch from profiles table

@@ -1,18 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 
 export const runtime = 'nodejs'
-
-// Use server-side Supabase client to bypass CORS
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
 
 export async function POST(request: NextRequest) {
   try {
     const { email, password } = await request.json()
 
+    // Validate environment variables
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
+    // Dynamic import to avoid build-time issues
+    const { createClient } = await import('@supabase/supabase-js')
+    
     // Create a regular Supabase client for authentication
     const supabaseClient = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
