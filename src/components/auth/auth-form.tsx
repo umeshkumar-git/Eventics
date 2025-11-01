@@ -24,7 +24,9 @@ export function AuthForm() {
 
     try {
       if (isLogin) {
-        await signIn(email, password)
+        console.log('Attempting login...')
+        const result = await signIn(email, password)
+        console.log('Login result:', result)
         router.push('/dashboard')
       } else {
         const result = await signUp(email, password, fullName)
@@ -48,7 +50,12 @@ export function AuthForm() {
       }
     } catch (err: any) {
       console.error('Auth error:', err)
-      setError(err.message || 'An error occurred during authentication')
+      console.error('Error details:', {
+        message: err.message,
+        status: err.status,
+        statusText: err.statusText
+      })
+      setError(err.message || 'Authentication failed. Please check your credentials and try again.')
     } finally {
       setLoading(false)
     }
