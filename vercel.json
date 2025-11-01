@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "src/app/api/certificate/route.ts": {
+      "runtime": "nodejs18.x"
+    },
+    "src/app/api/register/route.ts": {
+      "runtime": "nodejs18.x"
+    }
+  },
+  "regions": ["iad1"]
+}

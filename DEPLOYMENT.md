@@ -33,7 +33,9 @@ git push origin main
 2. Sign in with GitHub
 3. Click "New Project"
 4. Import your repository
-5. Configure project settings
+5. **IMPORTANT**: Set Root Directory to `eventics` (not the repo root)
+6. Framework Preset should auto-detect as "Next.js"
+7. Click "Deploy"
 
 ### 3. Environment Variables in Vercel
 1. In Vercel dashboard, go to your project
@@ -95,6 +97,7 @@ The following fixes were applied to resolve Vercel build issues:
 ## Troubleshooting
 
 ### Build Errors
+- **"No Next.js version detected"**: Set Root Directory to `eventics` in Vercel
 - **Buffer type errors**: Fixed with Uint8Array conversion
 - **PDFKit errors**: Fixed with dynamic imports and Node.js runtime
 - **Email errors**: Fixed with Node.js runtime configuration
