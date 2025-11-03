@@ -5,11 +5,11 @@ import { Bell, X, Check, CheckCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { NotificationService, Notification } from '@/lib/notifications'
+import { NotificationService, AppNotification } from '@/lib/notifications'
 import { getCurrentUser } from '@/lib/auth'
 
 export function NotificationBell() {
-  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -51,7 +51,7 @@ export function NotificationBell() {
         setUnreadCount(prev => prev + 1)
         
         // Show browser notification if permission granted
-        if (Notification.permission === 'granted') {
+        if ('Notification' in window && Notification.permission === 'granted') {
           new Notification(newNotification.title, {
             body: newNotification.message,
             icon: '/favicon.ico'

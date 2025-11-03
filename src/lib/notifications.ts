@@ -10,7 +10,7 @@ export type NotificationType =
   | 'event_reminder'
   | 'event_cancelled'
 
-export interface Notification {
+export interface AppNotification {
   id: string
   user_id: string
   type: NotificationType
@@ -29,7 +29,7 @@ export class NotificationService {
     title: string,
     message: string,
     data?: Record<string, any>
-  ): Promise<Notification | null> {
+  ): Promise<AppNotification | null> {
     try {
       const { data: notification, error } = await supabase
         .from('notifications')
@@ -57,7 +57,7 @@ export class NotificationService {
     userId: string,
     limit: number = 20,
     unreadOnly: boolean = false
-  ): Promise<Notification[]> {
+  ): Promise<AppNotification[]> {
     try {
       let query = supabase
         .from('notifications')
@@ -146,7 +146,7 @@ export class NotificationService {
   // Subscribe to real-time notifications
   static subscribeToUserNotifications(
     userId: string,
-    onNotification: (notification: Notification) => void
+    onNotification: (notification: AppNotification) => void
   ) {
     return supabase
       .channel(`notifications-${userId}`)
@@ -159,7 +159,7 @@ export class NotificationService {
           filter: `user_id=eq.${userId}`
         },
         (payload) => {
-          onNotification(payload.new as Notification)
+          onNotification(payload.new as AppNotification)
         }
       )
       .subscribe()
