@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Camera, CameraOff, RotateCcw } from 'lucide-react'
+import { Camera, CameraOff, RotateCcw, CheckCircle, XCircle, Scan } from 'lucide-react'
 
 interface ScanResult {
   success: boolean
@@ -22,49 +22,111 @@ export function QRScanner() {
   const [loading, setLoading] = useState(false)
   const [cameraActive, setCameraActive] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
+  const [scanning, setScanning] = useState(false)
+  const [scanAnimation, setScanAnimation] = useState(false)
+  const [notification, setNotification] = useState<{ type: 'success' | 'error', message: string } | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const scannerRef = useRef<any>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
+    // Create audio for scan feedback
+    audioRef.current = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT')
+    
     return () => {
       stopCamera()
+      if (audioRef.current) {
+        audioRef.current = null
+      }
     }
   }, [])
+
+  // Auto-hide notifications after 3 seconds
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => {
+        setNotification(null)
+      }, 3000)
+      return () => clearTimeout(timer)
+    }
+  }, [notification])
+
+  const playSuccessSound = () => {
+    try {
+      if (audioRef.current) {
+        audioRef.current.currentTime = 0
+        audioRef.current.play().catch(e => console.log('Audio play failed:', e))
+      }
+    } catch (error) {
+      console.log('Audio not supported')
+    }
+  }
+
+  const showNotification = (type: 'success' | 'error', message: string) => {
+    setNotification({ type, message })
+    if (type === 'success') {
+      playSuccessSound()
+    }
+  }
 
   const startCamera = async () => {
     try {
       setCameraError(null)
+      setNotification(null)
+      
       const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } 
+        video: { 
+          facingMode: 'environment',
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        } 
       })
       
       if (videoRef.current) {
         videoRef.current.srcObject = stream
         streamRef.current = stream
         setCameraActive(true)
+        setScanning(true)
         
-        // Initialize ZXing scanner
-        const { BrowserMultiFormatReader } = await import('@zxing/browser')
-        scannerRef.current = new BrowserMultiFormatReader()
-        
-        // Start continuous scanning
-        scannerRef.current.decodeFromVideoDevice(
-          undefined,
-          videoRef.current,
-          (result: any, error: any) => {
-            if (result) {
-              const qrText = result.getText()
-              setQrData(qrText)
-              handleScan(qrText)
-              stopCamera()
-            }
+        // Wait for video to load
+        videoRef.current.onloadedmetadata = async () => {
+          try {
+            // Initialize ZXing scanner
+            const { BrowserMultiFormatReader } = await import('@zxing/browser')
+            scannerRef.current = new BrowserMultiFormatReader()
+            
+            showNotification('success', 'Camera ready! Point at QR code to scan')
+            
+            // Start continuous scanning
+            scannerRef.current.decodeFromVideoDevice(
+              undefined,
+              videoRef.current,
+              (result: any, error: any) => {
+                if (result) {
+                  const qrText = result.getText()
+                  setQrData(qrText)
+                  setScanAnimation(true)
+                  
+                  // Reset animation after 500ms
+                  setTimeout(() => setScanAnimation(false), 500)
+                  
+                  showNotification('success', 'QR Code detected! Processing...')
+                  handleScan(qrText)
+                  stopCamera()
+                }
+              }
+            )
+          } catch (scannerError) {
+            console.error('Scanner initialization error:', scannerError)
+            setCameraError('Failed to initialize QR scanner')
           }
-        )
+        }
       }
     } catch (error) {
       console.error('Camera error:', error)
-      setCameraError('Failed to access camera. Please check permissions.')
+      setCameraError('Failed to access camera. Please check permissions and ensure you\'re using HTTPS.')
+      showNotification('error', 'Camera access failed. Check permissions.')
     }
   }
 
@@ -78,6 +140,8 @@ export function QRScanner() {
       scannerRef.current = null
     }
     setCameraActive(false)
+    setScanning(false)
+    setScanAnimation(false)
   }
 
   const handleScan = async (data?: string) => {
@@ -100,11 +164,23 @@ export function QRScanner() {
 
       if (response.ok) {
         setScanResult(result)
+        if (result.success) {
+          if (result.already_attended) {
+            showNotification('error', `${result.participant} was already marked as attended`)
+          } else {
+            showNotification('success', `✅ ${result.participant} attendance marked successfully!`)
+          }
+        } else {
+          showNotification('error', result.error || 'Scan failed')
+        }
       } else {
         setScanResult({ success: false, error: result.error })
+        showNotification('error', result.error || 'Failed to process QR code')
       }
     } catch (error) {
-      setScanResult({ success: false, error: 'Failed to scan QR code' })
+      const errorMsg = 'Failed to scan QR code'
+      setScanResult({ success: false, error: errorMsg })
+      showNotification('error', errorMsg)
     } finally {
       setLoading(false)
     }
@@ -115,6 +191,8 @@ export function QRScanner() {
     setScanResult(null)
     stopCamera()
     setCameraError(null)
+    setNotification(null)
+    setScanAnimation(false)
   }
 
   return (
@@ -126,10 +204,36 @@ export function QRScanner() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* Notification Toast */}
+        {notification && (
+          <div className={`p-4 rounded-lg border-l-4 ${
+            notification.type === 'success' 
+              ? 'bg-green-50 border-green-400 text-green-700' 
+              : 'bg-red-50 border-red-400 text-red-700'
+          } animate-in slide-in-from-top-2 duration-300`}>
+            <div className="flex items-center">
+              {notification.type === 'success' ? (
+                <CheckCircle className="w-5 h-5 mr-2" />
+              ) : (
+                <XCircle className="w-5 h-5 mr-2" />
+              )}
+              <p className="font-medium">{notification.message}</p>
+            </div>
+          </div>
+        )}
+
         {/* Camera Section */}
         <div className="space-y-4">
           <div className="flex justify-between items-center">
-            <Label>Camera Scanner</Label>
+            <Label className="flex items-center">
+              <Scan className="w-4 h-4 mr-2" />
+              Camera Scanner
+              {scanning && (
+                <Badge variant="secondary" className="ml-2 animate-pulse">
+                  Scanning...
+                </Badge>
+              )}
+            </Label>
             <div className="flex space-x-2">
               {!cameraActive ? (
                 <Button onClick={startCamera} variant="outline" size="sm">
@@ -151,20 +255,68 @@ export function QRScanner() {
                 ref={videoRef}
                 autoPlay
                 playsInline
-                className="w-full h-64 bg-black rounded-lg"
+                muted
+                className="w-full h-80 bg-black rounded-lg object-cover"
               />
-              <div className="absolute inset-0 border-2 border-blue-500 rounded-lg pointer-events-none">
-                <div className="absolute top-4 left-4 w-8 h-8 border-t-4 border-l-4 border-blue-500"></div>
-                <div className="absolute top-4 right-4 w-8 h-8 border-t-4 border-r-4 border-blue-500"></div>
-                <div className="absolute bottom-4 left-4 w-8 h-8 border-b-4 border-l-4 border-blue-500"></div>
-                <div className="absolute bottom-4 right-4 w-8 h-8 border-b-4 border-r-4 border-blue-500"></div>
+              
+              {/* Enhanced Scanning Overlay */}
+              <div className="absolute inset-0 rounded-lg pointer-events-none">
+                {/* Scanning Frame */}
+                <div className={`absolute inset-4 border-2 rounded-lg transition-all duration-300 ${
+                  scanAnimation ? 'border-green-400 shadow-lg shadow-green-400/50' : 'border-blue-500'
+                }`}>
+                  {/* Corner Indicators */}
+                  <div className={`absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 rounded-tl-lg transition-colors duration-300 ${
+                    scanAnimation ? 'border-green-400' : 'border-blue-500'
+                  }`}></div>
+                  <div className={`absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 rounded-tr-lg transition-colors duration-300 ${
+                    scanAnimation ? 'border-green-400' : 'border-blue-500'
+                  }`}></div>
+                  <div className={`absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 rounded-bl-lg transition-colors duration-300 ${
+                    scanAnimation ? 'border-green-400' : 'border-blue-500'
+                  }`}></div>
+                  <div className={`absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 rounded-br-lg transition-colors duration-300 ${
+                    scanAnimation ? 'border-green-400' : 'border-blue-500'
+                  }`}></div>
+                  
+                  {/* Scanning Line Animation */}
+                  {scanning && !scanAnimation && (
+                    <div className="absolute inset-0 overflow-hidden rounded-lg">
+                      <div className="absolute w-full h-0.5 bg-blue-500 animate-pulse" 
+                           style={{
+                             top: '50%',
+                             animation: 'scan-line 2s linear infinite'
+                           }}>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Success Animation */}
+                  {scanAnimation && (
+                    <div className="absolute inset-0 bg-green-400/20 rounded-lg animate-pulse">
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <CheckCircle className="w-16 h-16 text-green-400 animate-bounce" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+                
+                {/* Instructions */}
+                <div className="absolute bottom-2 left-2 right-2">
+                  <div className="bg-black/70 text-white text-sm px-3 py-2 rounded-lg text-center">
+                    {scanning ? 'Point camera at QR code' : 'Camera initializing...'}
+                  </div>
+                </div>
               </div>
             </div>
           )}
 
           {cameraError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm text-red-600">{cameraError}</p>
+            <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+              <div className="flex items-center">
+                <XCircle className="w-5 h-5 text-red-500 mr-2" />
+                <p className="text-sm text-red-600">{cameraError}</p>
+              </div>
             </div>
           )}
         </div>
@@ -227,6 +379,15 @@ export function QRScanner() {
           <p>Point the camera at a QR code to automatically scan, or paste QR data manually above.</p>
         </div>
       </CardContent>
+      
+      {/* CSS for scanning animation */}
+      <style jsx>{`
+        @keyframes scan-line {
+          0% { top: 10%; opacity: 1; }
+          50% { opacity: 0.5; }
+          100% { top: 90%; opacity: 1; }
+        }
+      `}</style>
     </Card>
   )
 }
