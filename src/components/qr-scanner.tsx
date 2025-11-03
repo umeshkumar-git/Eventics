@@ -25,6 +25,7 @@ export function QRScanner() {
   const [scanning, setScanning] = useState(false)
   const [scanAnimation, setScanAnimation] = useState(false)
   const [notification, setNotification] = useState<{ type: 'success' | 'error', message: string } | null>(null)
+  const [cameraLoading, setCameraLoading] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const scannerRef = useRef<any>(null)
@@ -74,7 +75,10 @@ export function QRScanner() {
     try {
       setCameraError(null)
       setNotification(null)
+      setCameraLoading(true)
+      console.log('Starting camera...')
       
+      // Request camera access
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: { 
           facingMode: 'environment',
@@ -83,20 +87,36 @@ export function QRScanner() {
         } 
       })
       
+      console.log('Camera stream obtained:', stream)
+      
       if (videoRef.current) {
+        // Set the video source
         videoRef.current.srcObject = stream
         streamRef.current = stream
+        
+        // Set camera active immediately to show preview
         setCameraActive(true)
         setScanning(true)
         
-        // Wait for video to load
-        videoRef.current.onloadedmetadata = async () => {
+        console.log('Video element configured')
+        
+        // Force video to play
+        try {
+          await videoRef.current.play()
+          console.log('Video playing')
+        } catch (playError) {
+          console.log('Video play error (might be normal):', playError)
+        }
+        
+        setCameraLoading(false)
+        showNotification('success', 'Camera ready! Point at QR code to scan')
+        
+        // Wait a bit for video to start, then initialize scanner
+        setTimeout(async () => {
           try {
-            // Initialize ZXing scanner
+            console.log('Initializing QR scanner...')
             const { BrowserMultiFormatReader } = await import('@zxing/browser')
             scannerRef.current = new BrowserMultiFormatReader()
-            
-            showNotification('success', 'Camera ready! Point at QR code to scan')
             
             // Start continuous scanning
             scannerRef.current.decodeFromVideoDevice(
@@ -104,6 +124,7 @@ export function QRScanner() {
               videoRef.current,
               (result: any, error: any) => {
                 if (result) {
+                  console.log('QR Code detected:', result.getText())
                   const qrText = result.getText()
                   setQrData(qrText)
                   setScanAnimation(true)
@@ -117,15 +138,17 @@ export function QRScanner() {
                 }
               }
             )
+            console.log('QR scanner initialized and running')
           } catch (scannerError) {
             console.error('Scanner initialization error:', scannerError)
-            setCameraError('Failed to initialize QR scanner')
+            setCameraError('Failed to initialize QR scanner: ' + (scannerError instanceof Error ? scannerError.message : 'Unknown error'))
           }
-        }
+        }, 1000)
       }
     } catch (error) {
       console.error('Camera error:', error)
-      setCameraError('Failed to access camera. Please check permissions and ensure you\'re using HTTPS.')
+      setCameraLoading(false)
+      setCameraError(`Failed to access camera: ${error instanceof Error ? error.message : 'Unknown error'}. Please check permissions and ensure you're using HTTPS.`)
       showNotification('error', 'Camera access failed. Check permissions.')
     }
   }
@@ -142,6 +165,7 @@ export function QRScanner() {
     setCameraActive(false)
     setScanning(false)
     setScanAnimation(false)
+    setCameraLoading(false)
   }
 
   const handleScan = async (data?: string) => {
@@ -193,6 +217,7 @@ export function QRScanner() {
     setCameraError(null)
     setNotification(null)
     setScanAnimation(false)
+    setCameraLoading(false)
   }
 
   return (
@@ -235,10 +260,15 @@ export function QRScanner() {
               )}
             </Label>
             <div className="flex space-x-2">
-              {!cameraActive ? (
+              {!cameraActive && !cameraLoading ? (
                 <Button onClick={startCamera} variant="outline" size="sm">
                   <Camera className="w-4 h-4 mr-2" />
                   Start Camera
+                </Button>
+              ) : cameraLoading ? (
+                <Button disabled variant="outline" size="sm">
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600"></div>
+                  Starting...
                 </Button>
               ) : (
                 <Button onClick={stopCamera} variant="outline" size="sm">
@@ -249,14 +279,26 @@ export function QRScanner() {
             </div>
           </div>
 
-          {cameraActive && (
-            <div className="relative">
+          {(cameraActive || cameraLoading) && (
+            <div className="relative bg-black rounded-lg overflow-hidden">
+              {cameraLoading && (
+                <div className="absolute inset-0 bg-gray-900 flex items-center justify-center z-10">
+                  <div className="text-center text-white">
+                    <div className="w-8 h-8 mx-auto mb-2 animate-spin rounded-full border-2 border-gray-300 border-t-white"></div>
+                    <p>Starting camera...</p>
+                  </div>
+                </div>
+              )}
               <video
                 ref={videoRef}
                 autoPlay
                 playsInline
                 muted
-                className="w-full h-80 bg-black rounded-lg object-cover"
+                className="w-full h-80 bg-gray-900 rounded-lg object-cover"
+                style={{ minHeight: '320px' }}
+                onLoadedMetadata={() => console.log('Video metadata loaded')}
+                onCanPlay={() => console.log('Video can play')}
+                onError={(e) => console.error('Video error:', e)}
               />
               
               {/* Enhanced Scanning Overlay */}
