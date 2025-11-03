@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { signOut, getCurrentUser, getUserProfile } from '@/lib/auth'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { NotificationBell } from '@/components/notifications/notification-bell'
 
 export function Navbar() {
   const [user, setUser] = useState<any>(null)
@@ -49,6 +50,7 @@ export function Navbar() {
             </Link>
           </div>
           <div className="flex items-center space-x-4">
+            <NotificationBell />
             <span className="text-sm text-gray-700">
               Welcome, {profile?.full_name || user.email}
             </span>
