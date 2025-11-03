@@ -2,19 +2,9 @@
 -- Complete setup script for Supabase with Row Level Security
 
 -- STEP 1: Clean up any existing objects (run this first)
-DO $ 
-BEGIN
-    -- Drop triggers safely
-    IF EXISTS (SELECT 1 FROM information_schema.triggers WHERE trigger_name = 'on_auth_user_created') THEN
-        DROP TRIGGER on_auth_user_created ON auth.users;
-    END IF;
-    
-    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'events') THEN
-        IF EXISTS (SELECT 1 FROM information_schema.triggers WHERE trigger_name = 'on_events_updated') THEN
-            DROP TRIGGER on_events_updated ON events;
-        END IF;
-    END IF;
-END $;
+-- Drop triggers safely (ignore errors if they don't exist)
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+DROP TRIGGER IF EXISTS on_events_updated ON events;
 
 -- Drop functions if they exist
 DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
@@ -77,33 +67,33 @@ ALTER TABLE registrations ENABLE ROW LEVEL SECURITY;
 CREATE OR REPLACE FUNCTION public.handle_updated_at()
 RETURNS TRIGGER 
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   NEW.updated_at = NOW();
   RETURN NEW;
 END;
-$;
+$$;
 
 -- Function to check if user is admin
 CREATE OR REPLACE FUNCTION public.is_admin(user_id UUID)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-AS $
+AS $$
 BEGIN
   RETURN EXISTS (
     SELECT 1 FROM profiles 
     WHERE id = user_id AND role = 'admin'
   );
 END;
-$;
+$$;
 
 -- Function to handle new user creation
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-AS $
+AS $$
 BEGIN
   INSERT INTO public.profiles (id, email, full_name, role)
   VALUES (
@@ -114,7 +104,7 @@ BEGIN
   );
   RETURN NEW;
 END;
-$;
+$$;
 
 -- STEP 5: Create triggers
 CREATE TRIGGER on_events_updated

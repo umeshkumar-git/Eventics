@@ -81,6 +81,31 @@ export function AnalyticsCharts({ registrations, event }: AnalyticsChartsProps) 
       new Date(a).getTime() - new Date(b).getTime()
     )
 
+    return {
+      labels: sortedDates,
+      datasets: [
+        {
+          label: 'Daily Registrations',
+          data: sortedDates.map(date => dailyRegistrations[date]),
+          backgroundColor: 'rgba(59, 130, 246, 0.5)',
+          borderColor: 'rgb(59, 130, 246)',
+          borderWidth: 1,
+        }
+      ]
+    }
+  }, [registrations])
+
+  const cumulativeTrend = useMemo(() => {
+    const dailyRegistrations = registrations.reduce((acc, reg) => {
+      const date = new Date(reg.registered_at).toLocaleDateString()
+      acc[date] = (acc[date] || 0) + 1
+      return acc
+    }, {} as Record<string, number>)
+
+    const sortedDates = Object.keys(dailyRegistrations).sort((a, b) => 
+      new Date(a).getTime() - new Date(b).getTime()
+    )
+
     let cumulative = 0
     const cumulativeData = sortedDates.map(date => {
       cumulative += dailyRegistrations[date]
@@ -91,20 +116,13 @@ export function AnalyticsCharts({ registrations, event }: AnalyticsChartsProps) 
       labels: sortedDates,
       datasets: [
         {
-          label: 'Daily Registrations',
-          data: sortedDates.map(date => dailyRegistrations[date]),
-          backgroundColor: 'rgba(59, 130, 246, 0.5)',
-          borderColor: 'rgb(59, 130, 246)',
-          borderWidth: 1,
-        },
-        {
           label: 'Cumulative Registrations',
           data: cumulativeData,
-          type: 'line' as const,
           backgroundColor: 'rgba(16, 185, 129, 0.5)',
           borderColor: 'rgb(16, 185, 129)',
           borderWidth: 2,
           fill: false,
+          tension: 0.1,
         }
       ]
     }
@@ -219,13 +237,26 @@ export function AnalyticsCharts({ registrations, event }: AnalyticsChartsProps) 
 
       {/* Registration Trend */}
       {registrationTrend.labels.length > 0 && (
-        <Card className="md:col-span-2">
+        <Card>
           <CardHeader>
-            <CardTitle>Registration Trend</CardTitle>
-            <CardDescription>Daily and cumulative registrations over time</CardDescription>
+            <CardTitle>Daily Registrations</CardTitle>
+            <CardDescription>New registrations per day</CardDescription>
           </CardHeader>
           <CardContent>
             <Bar data={registrationTrend} options={chartOptions} />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Cumulative Trend */}
+      {cumulativeTrend.labels.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Cumulative Registrations</CardTitle>
+            <CardDescription>Total registrations over time</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Line data={cumulativeTrend} options={chartOptions} />
           </CardContent>
         </Card>
       )}
