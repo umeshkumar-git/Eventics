@@ -41,9 +41,20 @@ export async function POST(request: NextRequest) {
 
     if (error) throw error
 
+    // Get event details for email
+    const { data: eventData } = await supabase
+      .from('events')
+      .select('date, time, location')
+      .eq('id', event_id)
+      .single()
+
     // Send registration email
     try {
-      await sendRegistrationEmail(user_email, event_title, qrCode)
+      await sendRegistrationEmail(user_email, event_title, qrCode, {
+        date: eventData?.date ? new Date(eventData.date).toLocaleDateString() : 'TBD',
+        time: eventData?.time || 'TBD',
+        location: eventData?.location || 'TBD'
+      })
     } catch (emailError) {
       console.error('Error sending registration email:', emailError)
       // Don't fail the registration if email fails

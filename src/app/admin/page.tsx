@@ -14,6 +14,7 @@ import { supabase } from '@/lib/supabase'
 import { getCurrentUser, getUserProfile } from '@/lib/auth'
 import { Plus, Edit, Trash2, QrCode, BarChart3 } from 'lucide-react'
 import Link from 'next/link'
+import { AnalyticsCharts } from '@/components/analytics-charts'
 
 interface Event {
   id: string
@@ -78,6 +79,39 @@ export default function AdminPage() {
         setUser(currentUser)
         setProfile(userProfile)
         await loadEvents()
+
+        // Set up real-time subscription for events
+        const eventsSubscription = supabase
+          .channel('admin-events-changes')
+          .on('postgres_changes', 
+            { event: '*', schema: 'public', table: 'events' },
+            (payload) => {
+              console.log('Admin events change received:', payload)
+              loadEvents() // Reload events when changes occur
+            }
+          )
+          .subscribe()
+
+        // Set up real-time subscription for registrations
+        const registrationsSubscription = supabase
+          .channel('admin-registrations-changes')
+          .on('postgres_changes', 
+            { event: '*', schema: 'public', table: 'registrations' },
+            (payload) => {
+              console.log('Admin registrations change received:', payload)
+              // Reload registrations if we're viewing analytics for an event
+              if (selectedEvent) {
+                loadRegistrations(selectedEvent.id)
+              }
+            }
+          )
+          .subscribe()
+
+        // Cleanup subscriptions on unmount
+        return () => {
+          eventsSubscription.unsubscribe()
+          registrationsSubscription.unsubscribe()
+        }
       } catch (error) {
         console.error('Error loading data:', error)
       } finally {
@@ -473,32 +507,22 @@ export default function AdminPage() {
 
         {/* Analytics Dialog */}
         <Dialog open={isAnalyticsDialogOpen} onOpenChange={setIsAnalyticsDialogOpen}>
-          <DialogContent className="max-w-4xl">
+          <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Event Analytics: {selectedEvent?.title}</DialogTitle>
               <DialogDescription>
-                Registration and attendance statistics
+                Registration and attendance statistics with visual insights
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Total Registrations</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold">{getEventStats().total}</div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Attended</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold text-green-600">{getEventStats().attended}</div>
-                  </CardContent>
-                </Card>
-              </div>
+              {selectedEvent && (
+                <div className="space-y-6">
+                  <AnalyticsCharts 
+                    registrations={registrations} 
+                    event={selectedEvent}
+                  />
+                </div>
+              )}
 
               <div>
                 <h3 className="text-lg font-semibold mb-4">Registrations</h3>

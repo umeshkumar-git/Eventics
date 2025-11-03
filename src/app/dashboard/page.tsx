@@ -79,6 +79,56 @@ export default function Dashboard() {
 
         if (registrationsError) throw registrationsError
         setRegistrations(registrationsData || [])
+
+        // Set up real-time subscriptions
+        const eventsSubscription = supabase
+          .channel('events-changes')
+          .on('postgres_changes', 
+            { event: '*', schema: 'public', table: 'events' },
+            (payload) => {
+              console.log('Events change received:', payload)
+              if (payload.eventType === 'INSERT') {
+                setEvents(prev => [...prev, payload.new as Event])
+              } else if (payload.eventType === 'UPDATE') {
+                setEvents(prev => prev.map(event => 
+                  event.id === payload.new.id ? payload.new as Event : event
+                ))
+              } else if (payload.eventType === 'DELETE') {
+                setEvents(prev => prev.filter(event => event.id !== payload.old.id))
+              }
+            }
+          )
+          .subscribe()
+
+        const registrationsSubscription = supabase
+          .channel('registrations-changes')
+          .on('postgres_changes',
+            { 
+              event: '*', 
+              schema: 'public', 
+              table: 'registrations',
+              filter: `user_id=eq.${currentUser.id}`
+            },
+            (payload) => {
+              console.log('Registration change received:', payload)
+              if (payload.eventType === 'INSERT') {
+                setRegistrations(prev => [...prev, payload.new as Registration])
+              } else if (payload.eventType === 'UPDATE') {
+                setRegistrations(prev => prev.map(reg => 
+                  reg.id === payload.new.id ? payload.new as Registration : reg
+                ))
+              } else if (payload.eventType === 'DELETE') {
+                setRegistrations(prev => prev.filter(reg => reg.id !== payload.old.id))
+              }
+            }
+          )
+          .subscribe()
+
+        // Cleanup subscriptions on unmount
+        return () => {
+          eventsSubscription.unsubscribe()
+          registrationsSubscription.unsubscribe()
+        }
       } catch (error) {
         console.error('Error loading data:', error)
       } finally {
