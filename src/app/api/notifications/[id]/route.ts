@@ -4,7 +4,7 @@ import { getCurrentUser } from '@/lib/auth'
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const user = await getCurrentUser()
@@ -12,10 +12,11 @@ export async function PATCH(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const { id } = await params
     const { action } = await request.json()
 
     if (action === 'mark_read') {
-      const success = await NotificationService.markAsRead(params.id)
+      const success = await NotificationService.markAsRead(id)
       if (success) {
         return NextResponse.json({ success: true })
       } else {
@@ -32,7 +33,7 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const user = await getCurrentUser()
@@ -40,7 +41,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const success = await NotificationService.delete(params.id)
+    const { id } = await params
+    const success = await NotificationService.delete(id)
     if (success) {
       return NextResponse.json({ success: true })
     } else {
