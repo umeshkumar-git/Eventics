@@ -15,7 +15,6 @@ import { getCurrentUser, getUserProfile } from '@/lib/auth'
 import { Plus, Edit, Trash2, QrCode, BarChart3, Send } from 'lucide-react'
 import Link from 'next/link'
 import { AnalyticsCharts } from '@/components/analytics-charts'
-import { BulkNotificationPanel } from '@/components/admin/bulk-notification'
 
 interface Event {
   id: string
