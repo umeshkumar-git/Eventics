@@ -26,10 +26,13 @@ export function QRScanner() {
   const [scanAnimation, setScanAnimation] = useState(false)
   const [notification, setNotification] = useState<{ type: 'success' | 'error', message: string } | null>(null)
   const [cameraLoading, setCameraLoading] = useState(false)
+  const [isProcessing, setIsProcessing] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const scannerRef = useRef<any>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const lastScannedRef = useRef<string | null>(null)
+  const scanTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
     // Create audio for scan feedback (only in browser)
@@ -41,6 +44,9 @@ export function QRScanner() {
       stopCamera()
       if (audioRef.current) {
         audioRef.current = null
+      }
+      if (scanTimeoutRef.current) {
+        clearTimeout(scanTimeoutRef.current)
       }
     }
   }, [])
@@ -128,9 +134,24 @@ export function QRScanner() {
                 undefined,
                 videoRef.current,
                 (result: any, err: any) => {
-                  if (result) {
-                    console.log('QR Code detected:', result.getText())
+                  if (result && !isProcessing) {
                     const qrText = result.getText()
+                    console.log('QR Code detected:', qrText)
+                    
+                    // Prevent duplicate scans of the same QR code within 3 seconds
+                    if (lastScannedRef.current === qrText) {
+                      console.log('Duplicate QR code detected, ignoring...')
+                      return
+                    }
+                    
+                    // Clear any existing timeout
+                    if (scanTimeoutRef.current) {
+                      clearTimeout(scanTimeoutRef.current)
+                    }
+                    
+                    // Set processing state and remember this QR code
+                    setIsProcessing(true)
+                    lastScannedRef.current = qrText
                     setQrData(qrText)
                     setScanAnimation(true)
                     
@@ -138,8 +159,17 @@ export function QRScanner() {
                     setTimeout(() => setScanAnimation(false), 500)
                     
                     showNotification('success', 'QR Code detected! Processing...')
-                    handleScan(qrText)
+                    
+                    // Stop camera immediately to prevent further scanning
                     stopCamera()
+                    
+                    // Process the QR code
+                    handleScan(qrText)
+                    
+                    // Clear the last scanned QR after 3 seconds to allow rescanning if needed
+                    scanTimeoutRef.current = setTimeout(() => {
+                      lastScannedRef.current = null
+                    }, 3000)
                   }
                   // Note: err parameter contains scanning errors which are normal during continuous scanning
                   // We only log them for debugging, not as actual errors
@@ -197,12 +227,20 @@ export function QRScanner() {
       videoRef.current.load() // Force reload to clear any cached stream
     }
     
+    // Clear any pending timeouts
+    if (scanTimeoutRef.current) {
+      clearTimeout(scanTimeoutRef.current)
+      scanTimeoutRef.current = null
+    }
+    
     // Reset all states
     setCameraActive(false)
     setScanning(false)
     setScanAnimation(false)
     setCameraLoading(false)
     setCameraError(null)
+    setIsProcessing(false)
+    lastScannedRef.current = null
     
     console.log('Camera and scanner stopped successfully')
   }
@@ -246,6 +284,7 @@ export function QRScanner() {
       showNotification('error', errorMsg)
     } finally {
       setLoading(false)
+      setIsProcessing(false)
     }
   }
 
@@ -257,6 +296,7 @@ export function QRScanner() {
     setNotification(null)
     setScanAnimation(false)
     setCameraLoading(false)
+    setIsProcessing(false)
   }
 
   return (
@@ -410,11 +450,13 @@ export function QRScanner() {
                 {/* Camera Status Indicator */}
                 <div className="absolute top-4 right-4">
                   <div className={`px-3 py-1 rounded-full text-xs font-medium ${
-                    scanning 
-                      ? 'bg-green-500/80 text-white' 
-                      : 'bg-yellow-500/80 text-white'
+                    isProcessing
+                      ? 'bg-blue-500/80 text-white'
+                      : scanning 
+                        ? 'bg-green-500/80 text-white' 
+                        : 'bg-yellow-500/80 text-white'
                   }`}>
-                    {scanning ? '● SCANNING' : '● STARTING'}
+                    {isProcessing ? '● PROCESSING' : scanning ? '● SCANNING' : '● STARTING'}
                   </div>
                 </div>
               </div>
@@ -473,9 +515,22 @@ export function QRScanner() {
                     if (result) {
                       const qrText = result.getText()
                       console.log('Manual scan result:', qrText)
+                      
+                      // Check for duplicate manual scans
+                      if (lastScannedRef.current === qrText) {
+                        showNotification('error', 'Same QR code already scanned recently')
+                        return
+                      }
+                      
+                      lastScannedRef.current = qrText
                       setQrData(qrText)
                       showNotification('success', 'Manual scan successful!')
                       handleScan(qrText)
+                      
+                      // Clear the last scanned QR after 3 seconds
+                      scanTimeoutRef.current = setTimeout(() => {
+                        lastScannedRef.current = null
+                      }, 3000)
                     } else {
                       showNotification('error', 'No QR code detected - try adjusting camera position')
                     }
