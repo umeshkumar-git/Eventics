@@ -1,9 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 
+export async function GET() {
+  return NextResponse.json({ 
+    message: 'QR scan API is working',
+    timestamp: new Date().toISOString()
+  })
+}
+
 export async function POST(request: NextRequest) {
+  console.log('QR scan API called')
   try {
     const body = await request.json()
+    console.log('Request body:', body)
     const { qr_data } = body
 
     // Parse QR code data

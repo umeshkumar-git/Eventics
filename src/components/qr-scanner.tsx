@@ -280,6 +280,37 @@ export function QRScanner() {
     setScanResult(null)
 
     try {
+      console.log('Attempting to scan QR:', scanData)
+      
+      // First test if the API endpoint exists with a timeout
+      try {
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout
+        
+        const testResponse = await fetch('/api/scan-qr', { 
+          method: 'GET',
+          signal: controller.signal
+        })
+        clearTimeout(timeoutId)
+        
+        console.log('API test response status:', testResponse.status)
+        if (!testResponse.ok && testResponse.status === 404) {
+          throw new Error('QR scanning API endpoint not found (404). This usually means:\n1. The API route is not deployed\n2. There\'s a deployment configuration issue\n3. The build process didn\'t include API routes\n\nPlease check your deployment logs.')
+        }
+      } catch (testError) {
+        console.error('API test failed:', testError)
+        if (testError instanceof Error) {
+          if (testError.name === 'AbortError') {
+            throw new Error('API endpoint timeout - the server may be slow or unavailable')
+          }
+          if (testError.message.includes('404')) {
+            throw testError
+          }
+        }
+        // If test fails for other reasons, continue with the actual request
+        console.log('API test failed but continuing with scan attempt...')
+      }
+
       const response = await fetch('/api/scan-qr', {
         method: 'POST',
         headers: {
@@ -288,14 +319,19 @@ export function QRScanner() {
         body: JSON.stringify({ qr_data: scanData }),
       })
 
+      console.log('QR scan response status:', response.status)
+
       if (!response.ok) {
         if (response.status === 404) {
-          throw new Error('QR scanning service not available (404). Please check deployment.')
+          throw new Error('QR scanning service not available (404). The API endpoint exists but the POST method may not be working.')
         }
-        throw new Error(`Server error: ${response.status}`)
+        const errorText = await response.text()
+        console.error('API error response:', errorText)
+        throw new Error(`Server error: ${response.status} - ${errorText}`)
       }
 
       const result = await response.json()
+      console.log('QR scan result:', result)
 
       setScanResult(result)
       if (result.success) {
@@ -699,13 +735,73 @@ export function QRScanner() {
             >
               Debug Info
             </Button>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={async () => {
+                try {
+                  setLoading(true)
+                  console.log('Testing API connectivity...')
+                  
+                  // Test health endpoint first
+                  try {
+                    const healthResponse = await fetch('/api/health')
+                    if (healthResponse.ok) {
+                      const healthData = await healthResponse.json()
+                      console.log('Health check:', healthData)
+                    }
+                  } catch (healthError) {
+                    console.log('Health check failed:', healthError)
+                  }
+                  
+                  // Test GET endpoint
+                  const getResponse = await fetch('/api/scan-qr')
+                  console.log('GET /api/scan-qr status:', getResponse.status)
+                  
+                  if (getResponse.ok) {
+                    const getResult = await getResponse.json()
+                    console.log('GET response:', getResult)
+                    showNotification('success', 'API is reachable! Check console for details.')
+                  } else {
+                    console.error('GET failed with status:', getResponse.status)
+                    showNotification('error', `API GET failed: ${getResponse.status}`)
+                  }
+                  
+                  // Test POST endpoint with sample data
+                  const testData = JSON.stringify({
+                    eventId: 'test',
+                    userId: 'test',
+                    registrationId: 'test'
+                  })
+                  
+                  const postResponse = await fetch('/api/scan-qr', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ qr_data: testData })
+                  })
+                  
+                  console.log('POST /api/scan-qr status:', postResponse.status)
+                  const postResult = await postResponse.text()
+                  console.log('POST response:', postResult)
+                  
+                } catch (error) {
+                  console.error('API test error:', error)
+                  showNotification('error', `API test failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+                } finally {
+                  setLoading(false)
+                }
+              }}
+              disabled={loading}
+            >
+              Test API
+            </Button>
           </div>
         </div>
 
         <div className="text-xs text-gray-500 mt-4 space-y-1">
           <p><strong>How to use:</strong> Point camera at a QR code for automatic scanning, or paste QR data manually above.</p>
           <p><strong>Testing:</strong> Generate a real QR code by registering for an event first. Test QR data will show &quot;Invalid registration&quot;.</p>
-          <p><strong>Troubleshooting:</strong> If camera won&apos;t stop, refresh the page. Use &quot;Manual Scan&quot; if auto-detection fails.</p>
+          <p><strong>Troubleshooting:</strong> If you get 404 errors, use &quot;Test API&quot; button to check connectivity. Camera issues can be fixed by refreshing the page.</p>
         </div>
       </CardContent>
       
