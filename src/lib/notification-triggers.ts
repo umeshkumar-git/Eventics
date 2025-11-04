@@ -16,7 +16,7 @@ export class NotificationTriggers {
         const template = NotificationTemplates.eventCreated(eventTitle)
         
         // Send notification to all users
-        const promises = users.map(user =>
+        const promises = users.map((user: any) =>
           NotificationService.create(
             user.id,
             'event_created',
@@ -59,7 +59,7 @@ export class NotificationTriggers {
         const template = NotificationTemplates.eventUpdated(eventTitle, changesList)
         
         // Send notification to all registered users
-        const promises = registrations.map(reg =>
+        const promises = registrations.map((reg: any) =>
           NotificationService.create(
             reg.user_id,
             'event_updated',
@@ -112,8 +112,18 @@ export class NotificationTriggers {
         'attendance_marked',
         template.title,
         template.message,
-        { event_id: eventId, event_title: eventTitle }
+        { 
+          event_id: eventId, 
+          event_title: eventTitle,
+          action_url: `/dashboard`,
+          priority: 'normal'
+        }
       )
+
+      // Also trigger certificate ready notification after a short delay
+      setTimeout(async () => {
+        await NotificationTriggers.onCertificateReady(userId, eventTitle, eventId)
+      }, 5000) // 5 second delay
 
       console.log(`Sent attendance confirmation notification to user ${userId}`)
     } catch (error) {
@@ -131,10 +141,15 @@ export class NotificationTriggers {
         'certificate_ready',
         template.title,
         template.message,
-        { event_id: eventId, event_title: eventTitle }
+        { 
+          event_id: eventId, 
+          event_title: eventTitle,
+          action_url: `/dashboard`,
+          priority: 'normal'
+        }
       )
 
-      console.log(`Sent certificate ready notification to user ${userId}`)
+      console.log(`Sent certificate ready notification to user ${userId} for event ${eventTitle}`)
     } catch (error) {
       console.error('Error sending certificate ready notification:', error)
     }
@@ -199,58 +214,7 @@ export class NotificationTriggers {
     }
   }
 
-  // Send certificate ready notifications
-  static async onCertificateReady(userId: string, eventTitle: string, eventId: string) {
-    try {
-      const template = NotificationTemplates.certificateReady(eventTitle)
-      
-      await NotificationService.create(
-        userId,
-        'certificate_ready',
-        template.title,
-        template.message,
-        { 
-          event_id: eventId, 
-          event_title: eventTitle,
-          action_url: `/dashboard`,
-          priority: 'normal'
-        }
-      )
 
-      console.log(`Sent certificate ready notification to user ${userId} for event ${eventTitle}`)
-    } catch (error) {
-      console.error('Error sending certificate ready notification:', error)
-    }
-  }
-
-  // Send notification when user's attendance is marked
-  static async onAttendanceMarked(userId: string, eventTitle: string, eventId: string) {
-    try {
-      const template = NotificationTemplates.attendanceMarked(eventTitle)
-      
-      await NotificationService.create(
-        userId,
-        'attendance_marked',
-        template.title,
-        template.message,
-        { 
-          event_id: eventId, 
-          event_title: eventTitle,
-          action_url: `/dashboard`,
-          priority: 'normal'
-        }
-      )
-
-      // Also trigger certificate ready notification after a short delay
-      setTimeout(async () => {
-        await this.onCertificateReady(userId, eventTitle, eventId)
-      }, 5000) // 5 second delay
-
-      console.log(`Sent attendance confirmation notification to user ${userId}`)
-    } catch (error) {
-      console.error('Error sending attendance confirmation notification:', error)
-    }
-  }
 
   // Send bulk notifications to all users
   static async sendBulkNotification(
@@ -271,7 +235,7 @@ export class NotificationTriggers {
       const { data: users } = await query
 
       if (users && users.length > 0) {
-        const promises = users.map(user =>
+        const promises = users.map((user: any) =>
           NotificationService.create(
             user.id,
             type as any,
@@ -304,7 +268,7 @@ export class NotificationTriggers {
       if (registrations) {
         const template = NotificationTemplates.eventCancelled(eventTitle)
         
-        const promises = registrations.map(reg =>
+        const promises = registrations.map((reg: any) =>
           NotificationService.create(
             reg.user_id,
             'event_cancelled',
