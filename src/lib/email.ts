@@ -20,6 +20,7 @@ const createTransporter = () => {
 }
 
 const getEmailTemplate = (type: 'registration' | 'certificate' | 'verification') => {
+  console.log('Generating email template for type:', type)
   const baseStyles = `
     <style>
       .email-container {
