@@ -709,14 +709,21 @@ export function QRScanner() {
                   const response = await fetch('/api/test-qr')
                   
                   if (!response.ok) {
-                    if (response.status === 404) {
-                      throw new Error('Test QR service not available (404). Please check deployment.')
-                    }
                     const result = await response.json()
+                    console.error('Test QR error details:', result)
+                    
+                    if (response.status === 404) {
+                      showNotification('error', result.error || 'No valid registrations found')
+                      if (result.debug) {
+                        console.log('Debug info:', result.debug)
+                      }
+                      return
+                    }
                     throw new Error(result.error || `Server error: ${response.status}`)
                   }
                   
                   const result = await response.json()
+                  console.log('Valid QR generated:', result)
                   setQrData(result.qrData)
                   showNotification('success', `Valid test QR loaded for: ${result.eventTitle}`)
                 } catch (error) {
@@ -730,6 +737,41 @@ export function QRScanner() {
               disabled={loading}
             >
               Load Valid QR
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={async () => {
+                try {
+                  setLoading(true)
+                  const response = await fetch('/api/debug-db')
+                  
+                  if (response.ok) {
+                    const result = await response.json()
+                    console.log('Database status:', result)
+                    
+                    const { counts } = result
+                    const message = `DB Status: ${counts.events} events, ${counts.registrations} registrations, ${counts.profiles} profiles`
+                    showNotification('success', message)
+                    
+                    if (counts.events === 0) {
+                      showNotification('error', 'No events found - create an event first')
+                    } else if (counts.registrations === 0) {
+                      showNotification('error', 'No registrations found - register for an event first')
+                    }
+                  } else {
+                    showNotification('error', 'Database check failed')
+                  }
+                } catch (error) {
+                  console.error('Database check error:', error)
+                  showNotification('error', 'Database check failed')
+                } finally {
+                  setLoading(false)
+                }
+              }}
+              disabled={loading}
+            >
+              Check DB
             </Button>
             <Button 
               variant="outline" 
