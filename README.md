@@ -1,35 +1,41 @@
-# Eventics - College Event Management System
+# 🎉 Eventics - Modern Event Management Platform
 
-A comprehensive event management system built with Next.js, Supabase, and modern web technologies.
+A comprehensive, production-ready event management system built with Next.js 15, Supabase, and modern web technologies.
 
-## Features
+## ✨ Features
 
-### User Features
-- **Authentication**: Sign up/Sign in with Supabase Auth
-- **Event Discovery**: Browse available events with detailed information
-- **Event Registration**: Register for events with automatic QR code generation
-- **QR Code Management**: Receive QR codes via email and display in dashboard
-- **Certificate Generation**: Automatic certificate generation after event completion
+### 👥 User Features
+- **🔐 Authentication**: Secure sign up/sign in with Supabase Auth
+- **📅 Event Discovery**: Browse events with rich details and analytics
+- **📝 Smart Registration**: One-click registration with automatic QR code generation
+- **📱 QR Code Management**: Receive QR codes via email and view in dashboard
+- **🏆 Digital Certificates**: Automatic certificate generation after attendance
+- **🔔 Real-time Notifications**: Get notified about events, updates, and reminders
+- **📊 Personal Dashboard**: Track your registrations and attendance history
 
-### Admin Features
-- **Event Management**: Create, edit, and delete events
-- **Registration Analytics**: View registration statistics and attendance data
-- **QR Code Scanner**: Scan participant QR codes to mark attendance
-- **Attendance Tracking**: Mark participants as attended/not attended
-- **Certificate Distribution**: Generate and email certificates to attendees
+### 🛠️ Admin Features
+- **📋 Event Management**: Create, edit, delete events with rich editor
+- **📈 Analytics Dashboard**: Interactive charts showing registration trends and metrics
+- **📱 Camera QR Scanner**: Real-time QR code scanning with visual feedback
+- **👥 Attendance Tracking**: Mark participants as attended with instant notifications
+- **🏆 Certificate System**: Generate and distribute certificates automatically
+- **📢 Bulk Notifications**: Send announcements to all users or specific groups
+- **📊 Real-time Updates**: Live data updates using Supabase subscriptions
 
-## Tech Stack
+## 🚀 Tech Stack
 
-- **Frontend**: Next.js 14 + TypeScript + Tailwind CSS
+- **Frontend**: Next.js 15 + TypeScript + Tailwind CSS
 - **UI Components**: shadcn/ui (modern, accessible components)
-- **Backend**: Next.js API Routes
-- **Database**: Supabase (PostgreSQL)
-- **Authentication**: Supabase Auth
-- **File Storage**: Supabase Storage
-- **QR Code Generation**: qrcode npm package
-- **Email**: Nodemailer + Gmail SMTP
-- **Certificate Generation**: PDFKit
-- **Analytics**: Chart.js + react-chartjs-2
+- **Backend**: Next.js API Routes with Edge Runtime
+- **Database**: Supabase (PostgreSQL) with Row Level Security
+- **Authentication**: Supabase Auth with profile management
+- **Real-time**: Supabase subscriptions for live updates
+- **QR Scanning**: ZXing library for camera-based scanning
+- **Email**: Nodemailer + Gmail SMTP with HTML templates
+- **Certificate Generation**: PDFKit with custom styling
+- **Analytics**: Chart.js + react-chartjs-2 for interactive charts
+- **Notifications**: Custom notification system with real-time triggers
+- **Cron Jobs**: Automated daily reminders via external services
 
 ## Database Schema
 
@@ -62,6 +68,16 @@ A comprehensive event management system built with Next.js, Supabase, and modern
 - `attended` (boolean) - Whether user attended the event
 - `registered_at` (timestamp) - Registration time
 
+#### notifications
+- `id` (uuid, primary key) - Notification ID
+- `user_id` (uuid, foreign key) - Reference to profiles table
+- `type` (enum) - Notification type (event_created, registration_confirmed, etc.)
+- `title` (text) - Notification title
+- `message` (text) - Notification message
+- `data` (jsonb) - Additional notification data
+- `read` (boolean) - Whether notification has been read
+- `created_at` (timestamp) - Notification creation time
+
 ## Setup Instructions
 
 ### 1. Prerequisites
@@ -72,7 +88,8 @@ A comprehensive event management system built with Next.js, Supabase, and modern
 ### 2. Supabase Setup
 
 1. Create a new Supabase project
-2. Run the following SQL to create the database schema:
+2. Run the SQL from `database-schema-simple.sql` to create the complete database schema
+3. Alternatively, run the following SQL to create the basic schema:
 
 \`\`\`sql
 -- Create profiles table
@@ -202,6 +219,10 @@ npm run dev
 4. Use QR scanner to mark attendance
 5. Generate and send certificates to attendees
 
+## 🔄 Optional: Automated Reminders Setup
+
+For automated daily event reminders, see `setup-cron.md` for a 5-minute setup guide using cron-job.org (free).
+
 ## API Endpoints
 
 - \`GET /api/events\` - Fetch all events
@@ -209,6 +230,8 @@ npm run dev
 - \`POST /api/register\` - Register for event
 - \`POST /api/scan-qr\` - Scan QR code and mark attendance
 - \`POST /api/certificate\` - Generate and download certificate
+- \`POST /api/cron/daily-reminders\` - Send daily event reminders (cron job)
+- \`GET/POST /api/notifications\` - Manage user notifications
 
 ## Development
 
