@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { generateQRCode, createRegistrationData } from '@/lib/qr-generator'
 import { sendRegistrationEmail } from '@/lib/email'
-import { NotificationTriggers } from '@/lib/notification-triggers'
+// import { NotificationTriggers } from '@/lib/notification-triggers'
 
 // Force Node.js runtime for nodemailer compatibility
 export const runtime = 'nodejs'
