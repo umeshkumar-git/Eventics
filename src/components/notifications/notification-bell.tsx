@@ -7,13 +7,15 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { NotificationService, AppNotification } from '@/lib/notifications'
 import { getCurrentUser } from '@/lib/auth'
+import { notificationManager } from '@/lib/notification-permission'
 
 export function NotificationBell() {
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [user, setUser] = useState<{ id: string } | null>(null)
+  const [user, setUser] = useState<any>(null)
+  const [showPermissionPrompt, setShowPermissionPrompt] = useState(false)
 
   useEffect(() => {
     const loadUser = async () => {
@@ -22,6 +24,10 @@ export function NotificationBell() {
       if (currentUser) {
         await loadNotifications(currentUser.id)
         setupRealtimeSubscription(currentUser.id)
+        
+        // Check if we should show permission prompt (only once)
+        const shouldShow = notificationManager.shouldShowPermissionPrompt()
+        setShowPermissionPrompt(shouldShow)
       }
     }
     loadUser()
@@ -51,12 +57,10 @@ export function NotificationBell() {
         setUnreadCount(prev => prev + 1)
         
         // Show browser notification if permission granted
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification(newNotification.title, {
-            body: newNotification.message,
-            icon: '/favicon.ico'
-          })
-        }
+        notificationManager.showNotification(newNotification.title, {
+          body: newNotification.message,
+          icon: '/favicon.ico'
+        })
       }
     )
 
@@ -94,15 +98,26 @@ export function NotificationBell() {
     }
   }
 
-  const requestNotificationPermission = async () => {
-    if ('Notification' in window && Notification.permission === 'default') {
-      await Notification.requestPermission()
+  const handleEnableNotifications = async () => {
+    try {
+      const permission = await notificationManager.requestPermission()
+      setShowPermissionPrompt(false)
+      
+      if (permission === 'granted') {
+        notificationManager.showNotification('Notifications Enabled!', {
+          body: 'You\'ll now receive updates about events and registrations.',
+          icon: '/favicon.ico'
+        })
+      }
+    } catch (error) {
+      console.error('Error requesting notification permission:', error)
     }
   }
 
-  useEffect(() => {
-    requestNotificationPermission()
-  }, [])
+  const handleDismissPrompt = () => {
+    notificationManager.requestPermission() // Mark as requested
+    setShowPermissionPrompt(false)
+  }
 
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString)
@@ -116,23 +131,24 @@ export function NotificationBell() {
   }
 
   return (
-    <div className="relative">
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => setIsOpen(!isOpen)}
-        className="relative"
-      >
-        <Bell className="h-5 w-5" />
-        {unreadCount > 0 && (
-          <Badge 
-            variant="destructive" 
-            className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
-          >
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </Badge>
-        )}
-      </Button>
+    <>
+      <div className="relative">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setIsOpen(!isOpen)}
+          className="relative"
+        >
+          <Bell className="h-5 w-5" />
+          {unreadCount > 0 && (
+            <Badge 
+              variant="destructive" 
+              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+            >
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </Badge>
+          )}
+        </Button>
 
       {isOpen && (
         <div className="absolute right-0 top-full mt-2 w-80 z-50">
@@ -228,6 +244,53 @@ export function NotificationBell() {
           </Card>
         </div>
       )}
-    </div>
+      </div>
+
+      {/* Permission Prompt - only shows once */}
+      {showPermissionPrompt && (
+        <div className="fixed bottom-4 right-4 z-50 max-w-sm">
+          <Card className="shadow-lg border-blue-200">
+            <CardHeader className="pb-3">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center space-x-2">
+                  <Bell className="h-5 w-5 text-blue-600" />
+                  <CardTitle className="text-sm">Enable Notifications</CardTitle>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDismissPrompt}
+                  className="h-6 w-6 p-0"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <CardDescription className="text-sm mb-4">
+                Get notified about event updates, registrations, and important announcements.
+              </CardDescription>
+              <div className="flex space-x-2">
+                <Button 
+                  onClick={handleEnableNotifications}
+                  size="sm"
+                  className="flex-1"
+                >
+                  <CheckCheck className="w-4 h-4 mr-2" />
+                  Enable
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={handleDismissPrompt}
+                  size="sm"
+                >
+                  Not Now
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </>
   )
 }

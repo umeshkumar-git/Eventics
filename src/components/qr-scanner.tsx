@@ -25,6 +25,7 @@ export function QRScanner() {
   const [scanning, setScanning] = useState(false)
   const [scanAnimation, setScanAnimation] = useState(false)
   const [notification, setNotification] = useState<{ type: 'success' | 'error', message: string } | null>(null)
+  const [cameraLoading, setCameraLoading] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const scannerRef = useRef<any>(null)
@@ -74,74 +75,128 @@ export function QRScanner() {
     try {
       setCameraError(null)
       setNotification(null)
+      setCameraLoading(true)
+      console.log('Starting camera...')
       
+      // Request camera access with optimized settings for QR scanning
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: { 
           facingMode: 'environment',
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
+          width: { ideal: 1280, min: 640 },
+          height: { ideal: 720, min: 480 }
         } 
       })
       
+      console.log('Camera stream obtained:', stream)
+      
       if (videoRef.current) {
+        // Set the video source
         videoRef.current.srcObject = stream
         streamRef.current = stream
+        
+        // Set camera active immediately to show preview
         setCameraActive(true)
         setScanning(true)
         
-        // Wait for video to load
-        videoRef.current.onloadedmetadata = async () => {
+        console.log('Video element configured')
+        
+        // Force video to play
+        try {
+          await videoRef.current.play()
+          console.log('Video playing')
+        } catch (playError) {
+          console.log('Video play error (might be normal):', playError)
+        }
+        
+        setCameraLoading(false)
+        showNotification('success', 'Camera ready! Point at QR code to scan')
+        
+        // Wait a bit for video to start, then initialize scanner
+        setTimeout(async () => {
           try {
-            // Initialize ZXing scanner
+            console.log('Initializing QR scanner...')
             const { BrowserMultiFormatReader } = await import('@zxing/browser')
             scannerRef.current = new BrowserMultiFormatReader()
             
-            showNotification('success', 'Camera ready! Point at QR code to scan')
+            console.log('Starting continuous QR scanning...')
             
-            // Start continuous scanning
-            scannerRef.current.decodeFromVideoDevice(
-              undefined,
-              videoRef.current,
-              (result: any, error: any) => {
-                if (result) {
-                  const qrText = result.getText()
-                  setQrData(qrText)
-                  setScanAnimation(true)
-                  
-                  // Reset animation after 500ms
-                  setTimeout(() => setScanAnimation(false), 500)
-                  
-                  showNotification('success', 'QR Code detected! Processing...')
-                  handleScan(qrText)
-                  stopCamera()
+            // Start continuous scanning with better error handling
+            try {
+              await scannerRef.current.decodeFromVideoDevice(
+                undefined,
+                videoRef.current,
+                (result: any, err: any) => {
+                  if (result) {
+                    console.log('QR Code detected:', result.getText())
+                    const qrText = result.getText()
+                    setQrData(qrText)
+                    setScanAnimation(true)
+                    
+                    // Reset animation after 500ms
+                    setTimeout(() => setScanAnimation(false), 500)
+                    
+                    showNotification('success', 'QR Code detected! Processing...')
+                    handleScan(qrText)
+                    stopCamera()
+                  }
+                  // Note: err parameter contains scanning errors which are normal during continuous scanning
+                  // We only log them for debugging, not as actual errors
+                  if (err && err.name !== 'NotFoundException') {
+                    console.log('Scanner info:', err.name, err.message)
+                  }
                 }
-              }
-            )
+              )
+              console.log('QR scanner initialized and running')
+            } catch (decodeError) {
+              console.error('Decode error:', decodeError)
+              setCameraError('Failed to start QR scanning: ' + (decodeError instanceof Error ? decodeError.message : 'Unknown error'))
+            }
           } catch (scannerError) {
             console.error('Scanner initialization error:', scannerError)
-            setCameraError('Failed to initialize QR scanner')
+            setCameraError('Failed to initialize QR scanner: ' + (scannerError instanceof Error ? scannerError.message : 'Unknown error'))
           }
-        }
+        }, 2000)
       }
     } catch (error) {
       console.error('Camera error:', error)
-      setCameraError('Failed to access camera. Please check permissions and ensure you\'re using HTTPS.')
+      setCameraLoading(false)
+      setCameraError(`Failed to access camera: ${error instanceof Error ? error.message : 'Unknown error'}. Please check permissions and ensure you're using HTTPS.`)
       showNotification('error', 'Camera access failed. Check permissions.')
     }
   }
 
   const stopCamera = () => {
+    console.log('Stopping camera and scanner...')
+    
+    // Stop video stream
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop())
+      streamRef.current.getTracks().forEach(track => {
+        track.stop()
+        console.log('Stopped video track:', track.kind)
+      })
       streamRef.current = null
     }
+    
+    // Stop QR scanner
     if (scannerRef.current) {
-      scannerRef.current.reset()
+      try {
+        scannerRef.current.reset()
+        console.log('QR scanner reset')
+      } catch (resetError) {
+        console.log('Scanner reset error (might be normal):', resetError)
+      }
       scannerRef.current = null
     }
+    
+    // Clear video source
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+    
     setCameraActive(false)
     setScanning(false)
     setScanAnimation(false)
+    setCameraLoading(false)
   }
 
   const handleScan = async (data?: string) => {
@@ -193,6 +248,7 @@ export function QRScanner() {
     setCameraError(null)
     setNotification(null)
     setScanAnimation(false)
+    setCameraLoading(false)
   }
 
   return (
@@ -235,10 +291,15 @@ export function QRScanner() {
               )}
             </Label>
             <div className="flex space-x-2">
-              {!cameraActive ? (
+              {!cameraActive && !cameraLoading ? (
                 <Button onClick={startCamera} variant="outline" size="sm">
                   <Camera className="w-4 h-4 mr-2" />
                   Start Camera
+                </Button>
+              ) : cameraLoading ? (
+                <Button disabled variant="outline" size="sm">
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600"></div>
+                  Starting...
                 </Button>
               ) : (
                 <Button onClick={stopCamera} variant="outline" size="sm">
@@ -249,14 +310,26 @@ export function QRScanner() {
             </div>
           </div>
 
-          {cameraActive && (
-            <div className="relative">
+          {(cameraActive || cameraLoading) && (
+            <div className="relative bg-black rounded-lg overflow-hidden">
+              {cameraLoading && (
+                <div className="absolute inset-0 bg-gray-900 flex items-center justify-center z-10">
+                  <div className="text-center text-white">
+                    <div className="w-8 h-8 mx-auto mb-2 animate-spin rounded-full border-2 border-gray-300 border-t-white"></div>
+                    <p>Starting camera...</p>
+                  </div>
+                </div>
+              )}
               <video
                 ref={videoRef}
                 autoPlay
                 playsInline
                 muted
-                className="w-full h-80 bg-black rounded-lg object-cover"
+                className="w-full h-80 bg-gray-900 rounded-lg object-cover"
+                style={{ minHeight: '320px' }}
+                onLoadedMetadata={() => console.log('Video metadata loaded')}
+                onCanPlay={() => console.log('Video can play')}
+                onError={(e) => console.error('Video error:', e)}
               />
               
               {/* Enhanced Scanning Overlay */}
@@ -336,6 +409,32 @@ export function QRScanner() {
           <Button onClick={() => handleScan()} disabled={loading || !qrData.trim()} className="flex-1">
             {loading ? 'Scanning...' : 'Process QR Code'}
           </Button>
+          {cameraActive && (
+            <Button 
+              variant="outline" 
+              onClick={async () => {
+                if (scannerRef.current && videoRef.current) {
+                  try {
+                    console.log('Manual scan attempt...')
+                    const result = await scannerRef.current.decodeOnceFromVideoDevice(undefined, videoRef.current)
+                    if (result) {
+                      const qrText = result.getText()
+                      console.log('Manual scan result:', qrText)
+                      setQrData(qrText)
+                      showNotification('success', 'Manual scan successful!')
+                      handleScan(qrText)
+                    }
+                  } catch (manualError) {
+                    console.log('Manual scan failed:', manualError)
+                    showNotification('error', 'No QR code detected in current frame')
+                  }
+                }
+              }}
+            >
+              <Scan className="w-4 h-4 mr-2" />
+              Manual Scan
+            </Button>
+          )}
           <Button variant="outline" onClick={resetScanner}>
             <RotateCcw className="w-4 h-4 mr-2" />
             Reset
@@ -375,8 +474,49 @@ export function QRScanner() {
           </div>
         )}
 
+        {/* Debug Section */}
+        <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
+          <Label className="text-xs font-medium">Debug & Testing</Label>
+          <div className="flex space-x-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => {
+                const testData = JSON.stringify({
+                  eventId: 'test-event-123',
+                  userId: 'test-user-456', 
+                  registrationId: 'test-reg-789',
+                  timestamp: new Date().toISOString()
+                })
+                setQrData(testData)
+                showNotification('success', 'Test QR data loaded')
+              }}
+            >
+              Load Test QR
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => {
+                console.log('Current states:', {
+                  cameraActive,
+                  scanning,
+                  cameraLoading,
+                  hasStream: !!streamRef.current,
+                  hasScanner: !!scannerRef.current,
+                  videoElement: !!videoRef.current
+                })
+                showNotification('success', 'Debug info logged to console')
+              }}
+            >
+              Debug Info
+            </Button>
+          </div>
+        </div>
+
         <div className="text-xs text-gray-500 mt-4">
           <p>Point the camera at a QR code to automatically scan, or paste QR data manually above.</p>
+          <p className="mt-1">Use "Load Test QR" to test with sample data, or "Debug Info" to check scanner status.</p>
         </div>
       </CardContent>
       
