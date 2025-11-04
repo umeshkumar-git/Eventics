@@ -3,62 +3,62 @@ import { NotificationService, NotificationTemplates } from './notifications'
 import { supabase } from './supabase'
 
 export class NotificationTriggers {
-  // Send notification when new event is created
+  // Send notification when new event is created (INSTANT)
   static async onEventCreated(eventId: string, eventTitle: string, createdBy: string) {
     try {
-      // Get all users except the creator
+      // Get all users except the creator (optimized query)
       const { data: users } = await supabase
         .from('profiles')
-        .select('id, full_name, email')
+        .select('id')
         .neq('id', createdBy)
+        .limit(1000) // Prevent overwhelming the system
 
-      if (users) {
+      if (users && users.length > 0) {
         const template = NotificationTemplates.eventCreated(eventTitle)
         
-        // Send notification to all users
-        const promises = users.map((user: any) =>
-          NotificationService.create(
-            user.id,
-            'event_created',
-            template.title,
-            template.message,
-            { 
-              event_id: eventId, 
-              event_title: eventTitle,
-              action_url: `/dashboard`,
-              priority: 'normal'
-            }
+        // Batch notifications for better performance
+        const batchSize = 50
+        for (let i = 0; i < users.length; i += batchSize) {
+          const batch = users.slice(i, i + batchSize)
+          const promises = batch.map((user: any) =>
+            NotificationService.create(
+              user.id,
+              'event_created',
+              template.title,
+              template.message,
+              { 
+                event_id: eventId, 
+                event_title: eventTitle,
+                action_url: `/dashboard`,
+                priority: 'normal'
+              }
+            )
           )
-        )
 
-        await Promise.all(promises)
-        console.log(`Sent event creation notifications to ${users.length} users`)
+          await Promise.all(promises)
+        }
+        
+        console.log(`✅ INSTANT: Sent event creation notifications to ${users.length} users`)
       }
     } catch (error) {
-      console.error('Error sending event creation notifications:', error)
+      console.error('❌ Error sending event creation notifications:', error)
     }
   }
 
-  // Send notification when event details are updated
+  // Send notification when event details are updated (INSTANT)
   static async onEventUpdated(eventId: string, eventTitle: string, changes: string[], createdBy: string) {
     try {
-      // Get all registered users for this event
+      // Get all registered users for this event (optimized)
       const { data: registrations } = await supabase
         .from('registrations')
-        .select(`
-          user_id,
-          profiles (
-            full_name,
-            email
-          )
-        `)
+        .select('user_id')
         .eq('event_id', eventId)
 
       if (registrations && registrations.length > 0) {
         const changesList = changes.join(', ')
         const template = NotificationTemplates.eventUpdated(eventTitle, changesList)
         
-        // Send notification to all registered users
+        // Send notification to all registered users instantly
         const promises = registrations.map((reg: any) =>
           NotificationService.create(
             reg.user_id,
@@ -76,14 +76,14 @@ export class NotificationTriggers {
         )
 
         await Promise.all(promises)
-        console.log(`Sent event update notifications to ${registrations.length} registered users`)
+        console.log(`✅ INSTANT: Sent event update notifications to ${registrations.length} registered users`)
       }
     } catch (error) {
-      console.error('Error sending event update notifications:', error)
+      console.error('❌ Error sending event update notifications:', error)
     }
   }
 
-  // Send notification when user registers for event
+  // Send notification when user registers for event (INSTANT)
   static async onRegistrationConfirmed(userId: string, eventTitle: string, eventId: string) {
     try {
       const template = NotificationTemplates.registrationConfirmed(eventTitle)
@@ -93,16 +93,21 @@ export class NotificationTriggers {
         'registration_confirmed',
         template.title,
         template.message,
-        { event_id: eventId, event_title: eventTitle }
+        { 
+          event_id: eventId, 
+          event_title: eventTitle,
+          action_url: `/dashboard`,
+          priority: 'normal'
+        }
       )
 
-      console.log(`Sent registration confirmation notification to user ${userId}`)
+      console.log(`✅ INSTANT: Sent registration confirmation to user ${userId}`)
     } catch (error) {
-      console.error('Error sending registration confirmation notification:', error)
+      console.error('❌ Error sending registration confirmation notification:', error)
     }
   }
 
-  // Send notification when attendance is marked
+  // Send notification when attendance is marked (INSTANT)
   static async onAttendanceMarked(userId: string, eventTitle: string, eventId: string) {
     try {
       const template = NotificationTemplates.attendanceMarked(eventTitle)
@@ -120,18 +125,16 @@ export class NotificationTriggers {
         }
       )
 
-      // Also trigger certificate ready notification after a short delay
-      setTimeout(async () => {
-        await NotificationTriggers.onCertificateReady(userId, eventTitle, eventId)
-      }, 5000) // 5 second delay
+      // Trigger certificate ready notification instantly (no delay needed)
+      await NotificationTriggers.onCertificateReady(userId, eventTitle, eventId)
 
-      console.log(`Sent attendance confirmation notification to user ${userId}`)
+      console.log(`✅ INSTANT: Sent attendance confirmation to user ${userId}`)
     } catch (error) {
-      console.error('Error sending attendance confirmation notification:', error)
+      console.error('❌ Error sending attendance confirmation notification:', error)
     }
   }
 
-  // Send notification when certificate is ready
+  // Send notification when certificate is ready (INSTANT)
   static async onCertificateReady(userId: string, eventTitle: string, eventId: string) {
     try {
       const template = NotificationTemplates.certificateReady(eventTitle)
@@ -145,13 +148,13 @@ export class NotificationTriggers {
           event_id: eventId, 
           event_title: eventTitle,
           action_url: `/dashboard`,
-          priority: 'normal'
+          priority: 'high'
         }
       )
 
-      console.log(`Sent certificate ready notification to user ${userId} for event ${eventTitle}`)
+      console.log(`✅ INSTANT: Certificate ready notification sent to user ${userId}`)
     } catch (error) {
-      console.error('Error sending certificate ready notification:', error)
+      console.error('❌ Error sending certificate ready notification:', error)
     }
   }
 
