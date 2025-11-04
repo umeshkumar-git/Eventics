@@ -12,9 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge'
 import { supabase } from '@/lib/supabase'
 import { getCurrentUser, getUserProfile } from '@/lib/auth'
-import { Plus, Edit, Trash2, QrCode, BarChart3 } from 'lucide-react'
+import { Plus, Edit, Trash2, QrCode, BarChart3, Send } from 'lucide-react'
 import Link from 'next/link'
 import { AnalyticsCharts } from '@/components/analytics-charts'
+import { BulkNotificationPanel } from '@/components/admin/bulk-notification'
 
 interface Event {
   id: string
@@ -47,6 +48,7 @@ export default function AdminPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isAnalyticsDialogOpen, setIsAnalyticsDialogOpen] = useState(false)
+  const [showBulkNotifications, setShowBulkNotifications] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -296,6 +298,13 @@ export default function AdminPage() {
                 QR Scanner
               </Button>
             </Link>
+            <Button 
+              variant="outline"
+              onClick={() => setShowBulkNotifications(!showBulkNotifications)}
+            >
+              <Send className="w-4 h-4 mr-2" />
+              {showBulkNotifications ? 'Hide' : 'Bulk'} Notifications
+            </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button>

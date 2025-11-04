@@ -41,6 +41,21 @@ export async function POST(request: NextRequest) {
 
     if (updateError) throw updateError
 
+    // Send attendance confirmation notification
+    if (!registration.attended) {
+      try {
+        const { NotificationTriggers } = await import('@/lib/notification-triggers')
+        await NotificationTriggers.onAttendanceMarked(
+          registration.user_id,
+          registration.events.title,
+          registration.event_id
+        )
+      } catch (notificationError) {
+        console.error('Error sending attendance notification:', notificationError)
+        // Don't fail the scan if notification fails
+      }
+    }
+
     return NextResponse.json({
       success: true,
       participant: registration.profiles.full_name,

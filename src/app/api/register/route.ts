@@ -63,6 +63,7 @@ export async function POST(request: NextRequest) {
 
     // Send notification
     try {
+      const { NotificationTriggers } = await import('@/lib/notification-triggers')
       await NotificationTriggers.onRegistrationConfirmed(user_id, event_title, event_id)
     } catch (notificationError) {
       console.error('Error sending registration notification:', notificationError)

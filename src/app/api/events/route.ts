@@ -38,6 +38,15 @@ export async function POST(request: NextRequest) {
 
     if (error) throw error
 
+    // Send notifications to all users about the new event
+    try {
+      const { NotificationTriggers } = await import('@/lib/notification-triggers')
+      await NotificationTriggers.onEventCreated(data.id, data.title, created_by)
+    } catch (notificationError) {
+      console.error('Error sending event creation notifications:', notificationError)
+      // Don't fail the event creation if notifications fail
+    }
+
     return NextResponse.json(data)
   } catch (error) {
     console.error('Error creating event:', error)

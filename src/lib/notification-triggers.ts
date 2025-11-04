@@ -9,7 +9,7 @@ export class NotificationTriggers {
       // Get all users except the creator
       const { data: users } = await supabase
         .from('profiles')
-        .select('id')
+        .select('id, full_name, email')
         .neq('id', createdBy)
 
       if (users) {
@@ -22,7 +22,12 @@ export class NotificationTriggers {
             'event_created',
             template.title,
             template.message,
-            { event_id: eventId, event_title: eventTitle }
+            { 
+              event_id: eventId, 
+              event_title: eventTitle,
+              action_url: `/dashboard`,
+              priority: 'normal'
+            }
           )
         )
 
@@ -31,6 +36,50 @@ export class NotificationTriggers {
       }
     } catch (error) {
       console.error('Error sending event creation notifications:', error)
+    }
+  }
+
+  // Send notification when event details are updated
+  static async onEventUpdated(eventId: string, eventTitle: string, changes: string[], createdBy: string) {
+    try {
+      // Get all registered users for this event
+      const { data: registrations } = await supabase
+        .from('registrations')
+        .select(`
+          user_id,
+          profiles (
+            full_name,
+            email
+          )
+        `)
+        .eq('event_id', eventId)
+
+      if (registrations && registrations.length > 0) {
+        const changesList = changes.join(', ')
+        const template = NotificationTemplates.eventUpdated(eventTitle, changesList)
+        
+        // Send notification to all registered users
+        const promises = registrations.map(reg =>
+          NotificationService.create(
+            reg.user_id,
+            'event_updated',
+            template.title,
+            template.message,
+            { 
+              event_id: eventId, 
+              event_title: eventTitle,
+              changes: changes,
+              action_url: `/dashboard`,
+              priority: 'high'
+            }
+          )
+        )
+
+        await Promise.all(promises)
+        console.log(`Sent event update notifications to ${registrations.length} registered users`)
+      }
+    } catch (error) {
+      console.error('Error sending event update notifications:', error)
     }
   }
 
@@ -91,13 +140,15 @@ export class NotificationTriggers {
     }
   }
 
-  // Send event reminder notifications
+  // Send event reminder notifications (run daily via cron)
   static async sendEventReminders() {
     try {
-      // Get events happening in the next 24 hours
+      // Get events happening tomorrow
       const tomorrow = new Date()
       tomorrow.setDate(tomorrow.getDate() + 1)
+      const tomorrowStr = tomorrow.toISOString().split('T')[0]
       
+      // Get events happening in the next 24 hours
       const { data: upcomingEvents } = await supabase
         .from('events')
         .select(`
@@ -105,15 +156,16 @@ export class NotificationTriggers {
           title,
           date,
           time,
-          registrations (
+          location,
+          registrations!inner (
             user_id,
             attended
           )
         `)
-        .eq('date', tomorrow.toISOString().split('T')[0])
+        .eq('date', tomorrowStr)
         .eq('registrations.attended', false)
 
-      if (upcomingEvents) {
+      if (upcomingEvents && upcomingEvents.length > 0) {
         for (const event of upcomingEvents) {
           const template = NotificationTemplates.eventReminder(event.title, '24 hours')
           
@@ -124,17 +176,119 @@ export class NotificationTriggers {
               'event_reminder',
               template.title,
               template.message,
-              { event_id: event.id, event_title: event.title }
+              { 
+                event_id: event.id, 
+                event_title: event.title,
+                event_date: event.date,
+                event_time: event.time,
+                event_location: event.location,
+                action_url: `/dashboard`,
+                priority: 'high'
+              }
             )
           )
 
           await Promise.all(promises)
+          console.log(`Sent reminders for event: ${event.title} to ${event.registrations.length} users`)
         }
       }
 
-      console.log('Event reminder notifications sent')
+      console.log(`Event reminder notifications sent for ${upcomingEvents?.length || 0} events`)
     } catch (error) {
       console.error('Error sending event reminder notifications:', error)
+    }
+  }
+
+  // Send certificate ready notifications
+  static async onCertificateReady(userId: string, eventTitle: string, eventId: string) {
+    try {
+      const template = NotificationTemplates.certificateReady(eventTitle)
+      
+      await NotificationService.create(
+        userId,
+        'certificate_ready',
+        template.title,
+        template.message,
+        { 
+          event_id: eventId, 
+          event_title: eventTitle,
+          action_url: `/dashboard`,
+          priority: 'normal'
+        }
+      )
+
+      console.log(`Sent certificate ready notification to user ${userId} for event ${eventTitle}`)
+    } catch (error) {
+      console.error('Error sending certificate ready notification:', error)
+    }
+  }
+
+  // Send notification when user's attendance is marked
+  static async onAttendanceMarked(userId: string, eventTitle: string, eventId: string) {
+    try {
+      const template = NotificationTemplates.attendanceMarked(eventTitle)
+      
+      await NotificationService.create(
+        userId,
+        'attendance_marked',
+        template.title,
+        template.message,
+        { 
+          event_id: eventId, 
+          event_title: eventTitle,
+          action_url: `/dashboard`,
+          priority: 'normal'
+        }
+      )
+
+      // Also trigger certificate ready notification after a short delay
+      setTimeout(async () => {
+        await this.onCertificateReady(userId, eventTitle, eventId)
+      }, 5000) // 5 second delay
+
+      console.log(`Sent attendance confirmation notification to user ${userId}`)
+    } catch (error) {
+      console.error('Error sending attendance confirmation notification:', error)
+    }
+  }
+
+  // Send bulk notifications to all users
+  static async sendBulkNotification(
+    title: string, 
+    message: string, 
+    type: 'announcement' | 'maintenance' | 'update' = 'announcement',
+    excludeUserIds: string[] = []
+  ) {
+    try {
+      let query = supabase
+        .from('profiles')
+        .select('id')
+
+      if (excludeUserIds.length > 0) {
+        query = query.not('id', 'in', `(${excludeUserIds.join(',')})`)
+      }
+
+      const { data: users } = await query
+
+      if (users && users.length > 0) {
+        const promises = users.map(user =>
+          NotificationService.create(
+            user.id,
+            type as any,
+            title,
+            message,
+            { 
+              priority: 'normal',
+              bulk_notification: true
+            }
+          )
+        )
+
+        await Promise.all(promises)
+        console.log(`Sent bulk notification to ${users.length} users`)
+      }
+    } catch (error) {
+      console.error('Error sending bulk notification:', error)
     }
   }
 
