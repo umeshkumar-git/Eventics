@@ -321,27 +321,46 @@ export function QRScanner() {
 
       console.log('QR scan response status:', response.status)
 
+      let result
       if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error('QR scanning service not available (404). The API endpoint exists but the POST method may not be working.')
-        }
-        const errorText = await response.text()
-        console.error('API error response:', errorText)
-        throw new Error(`Server error: ${response.status} - ${errorText}`)
-      }
-
-      const result = await response.json()
-      console.log('QR scan result:', result)
-
-      setScanResult(result)
-      if (result.success) {
-        if (result.already_attended) {
-          showNotification('error', `${result.participant} was already marked as attended`)
-        } else {
-          showNotification('success', `✅ ${result.participant} attendance marked successfully!`)
+        // Try to parse the error response
+        try {
+          result = await response.json()
+          console.log('QR scan result:', result)
+          
+          // If we get a JSON response with an error, it means the API is working
+          // but the registration is invalid (which is expected for test data)
+          if (result.error) {
+            setScanResult({ success: false, error: result.error })
+            showNotification('error', result.error)
+            return
+          }
+        } catch (parseError) {
+          // If we can't parse JSON, it's likely a real 404 (API not found)
+          if (response.status === 404) {
+            throw new Error('QR scanning service not available (404). The API endpoint may not be deployed correctly.')
+          }
+          const errorText = await response.text()
+          console.error('API error response:', errorText)
+          throw new Error(`Server error: ${response.status} - ${errorText}`)
         }
       } else {
-        showNotification('error', result.error || 'Scan failed')
+        result = await response.json()
+        console.log('QR scan result:', result)
+      }
+
+      // Handle successful response
+      if (result) {
+        setScanResult(result)
+        if (result.success) {
+          if (result.already_attended) {
+            showNotification('error', `${result.participant} was already marked as attended`)
+          } else {
+            showNotification('success', `✅ ${result.participant} attendance marked successfully!`)
+          }
+        } else {
+          showNotification('error', result.error || 'Scan failed')
+        }
       }
     } catch (error) {
       console.error('QR scan error:', error)
@@ -761,10 +780,10 @@ export function QRScanner() {
                   if (getResponse.ok) {
                     const getResult = await getResponse.json()
                     console.log('GET response:', getResult)
-                    showNotification('success', 'API is reachable! Check console for details.')
                   } else {
                     console.error('GET failed with status:', getResponse.status)
                     showNotification('error', `API GET failed: ${getResponse.status}`)
+                    return
                   }
                   
                   // Test POST endpoint with sample data
@@ -784,6 +803,17 @@ export function QRScanner() {
                   const postResult = await postResponse.text()
                   console.log('POST response:', postResult)
                   
+                  // Determine overall API status
+                  if (getResponse.ok) {
+                    if (postResponse.status === 404 && postResult.includes('Invalid registration')) {
+                      showNotification('success', '✅ API is working! POST returns "Invalid registration" as expected for test data.')
+                    } else if (postResponse.ok) {
+                      showNotification('success', '✅ API is fully functional!')
+                    } else {
+                      showNotification('error', `API GET works but POST failed: ${postResponse.status}`)
+                    }
+                  }
+                  
                 } catch (error) {
                   console.error('API test error:', error)
                   showNotification('error', `API test failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
@@ -801,7 +831,7 @@ export function QRScanner() {
         <div className="text-xs text-gray-500 mt-4 space-y-1">
           <p><strong>How to use:</strong> Point camera at a QR code for automatic scanning, or paste QR data manually above.</p>
           <p><strong>Testing:</strong> Generate a real QR code by registering for an event first. Test QR data will show &quot;Invalid registration&quot;.</p>
-          <p><strong>Troubleshooting:</strong> If you get 404 errors, use &quot;Test API&quot; button to check connectivity. Camera issues can be fixed by refreshing the page.</p>
+          <p><strong>Troubleshooting:</strong> Use &quot;Test API&quot; to verify connectivity. &quot;Invalid registration&quot; errors are normal for test data. Camera issues can be fixed by refreshing the page.</p>
         </div>
       </CardContent>
       
