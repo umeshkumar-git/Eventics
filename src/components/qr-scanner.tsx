@@ -605,8 +605,8 @@ export function QRScanner() {
 
         <div className="text-xs text-gray-500 mt-4 space-y-1">
           <p><strong>How to use:</strong> Point camera at a QR code for automatic scanning, or paste QR data manually above.</p>
-          <p><strong>Testing:</strong> Generate a real QR code by registering for an event first. Test QR data will show "Invalid registration".</p>
-          <p><strong>Troubleshooting:</strong> If camera won't stop, refresh the page. Use "Manual Scan" if auto-detection fails.</p>
+          <p><strong>Testing:</strong> Generate a real QR code by registering for an event first. Test QR data will show &quot;Invalid registration&quot;.</p>
+          <p><strong>Troubleshooting:</strong> If camera won&apos;t stop, refresh the page. Use &quot;Manual Scan&quot; if auto-detection fails.</p>
         </div>
       </CardContent>
       
