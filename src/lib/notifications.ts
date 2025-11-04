@@ -170,43 +170,85 @@ export class NotificationService {
 export class NotificationTemplates {
   static eventCreated(eventTitle: string) {
     return {
-      title: 'New Event Available',
-      message: `"${eventTitle}" is now open for registration!`
+      title: '🎉 New Event Available!',
+      message: `"${eventTitle}" is now open for registration. Don't miss out - register now!`
+    }
+  }
+
+  static eventUpdated(eventTitle: string, changes: string) {
+    return {
+      title: '📅 Event Update',
+      message: `Important changes to "${eventTitle}": ${changes}. Please check the updated details.`
     }
   }
 
   static registrationConfirmed(eventTitle: string) {
     return {
-      title: 'Registration Confirmed',
-      message: `You're registered for "${eventTitle}". Check your email for QR code.`
+      title: '✅ Registration Confirmed',
+      message: `You're all set for "${eventTitle}"! Check your email for your QR code.`
     }
   }
 
   static attendanceMarked(eventTitle: string) {
     return {
-      title: 'Attendance Confirmed',
-      message: `Your attendance for "${eventTitle}" has been recorded.`
+      title: '🎯 Attendance Recorded',
+      message: `Great! Your attendance for "${eventTitle}" has been confirmed. Certificate coming soon!`
     }
   }
 
   static certificateReady(eventTitle: string) {
     return {
-      title: 'Certificate Ready',
-      message: `Your certificate for "${eventTitle}" is ready for download!`
+      title: '🏆 Certificate Ready!',
+      message: `Congratulations! Your certificate for "${eventTitle}" is ready for download.`
     }
   }
 
   static eventReminder(eventTitle: string, timeUntil: string) {
     return {
-      title: 'Event Reminder',
-      message: `"${eventTitle}" starts in ${timeUntil}. Don't forget to attend!`
+      title: '⏰ Event Reminder',
+      message: `"${eventTitle}" starts in ${timeUntil}. Get ready to join us!`
     }
   }
 
   static eventCancelled(eventTitle: string) {
     return {
-      title: 'Event Cancelled',
-      message: `Unfortunately, "${eventTitle}" has been cancelled. You'll receive a refund if applicable.`
+      title: '❌ Event Cancelled',
+      message: `We're sorry, but "${eventTitle}" has been cancelled. We'll notify you of any rescheduled dates.`
+    }
+  }
+
+  static eventSoon(eventTitle: string, hoursUntil: number) {
+    return {
+      title: '🚀 Event Starting Soon!',
+      message: `"${eventTitle}" starts in ${hoursUntil} hours. Make sure you have your QR code ready!`
+    }
+  }
+
+  static eventStarted(eventTitle: string) {
+    return {
+      title: '🎪 Event Started!',
+      message: `"${eventTitle}" has just begun. Join us now if you haven't already!`
+    }
+  }
+
+  static registrationDeadline(eventTitle: string, hoursLeft: number) {
+    return {
+      title: '⏳ Registration Closing Soon',
+      message: `Only ${hoursLeft} hours left to register for "${eventTitle}". Don't miss out!`
+    }
+  }
+
+  static eventFull(eventTitle: string) {
+    return {
+      title: '🔥 Event Full!',
+      message: `"${eventTitle}" has reached maximum capacity. Join the waitlist to be notified of cancellations.`
+    }
+  }
+
+  static waitlistNotification(eventTitle: string) {
+    return {
+      title: '🎊 Spot Available!',
+      message: `A spot just opened up for "${eventTitle}"! Register now before it's gone.`
     }
   }
 }
