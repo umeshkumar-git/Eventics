@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
     try {
       parsedData = JSON.parse(qr_data)
     } catch (parseError) {
+      console.error('QR parse error:', parseError)
       return NextResponse.json({ error: 'Invalid QR code format' }, { status: 400 })
     }
 
