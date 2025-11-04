@@ -1,10 +1,15 @@
 'use client'
 
 import { Navbar } from '@/components/layout/navbar'
-import { QRScanner } from '@/components/qr-scanner'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
+import dynamic from 'next/dynamic'
+
+const QRScanner = dynamic(() => import('@/components/qr-scanner').then(mod => ({ default: mod.QRScanner })), {
+  ssr: false,
+  loading: () => <div className="flex justify-center items-center h-64">Loading scanner...</div>
+})
 
 export default function ScannerPage() {
   return (

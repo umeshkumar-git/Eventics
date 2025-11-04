@@ -47,7 +47,9 @@ export default function Dashboard() {
       try {
         const currentUser = await getCurrentUser()
         if (!currentUser) {
-          window.location.href = '/'
+          if (typeof window !== 'undefined') {
+            window.location.href = '/'
+          }
           return
         }
         setUser(currentUser)

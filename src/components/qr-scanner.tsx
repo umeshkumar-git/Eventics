@@ -32,8 +32,10 @@ export function QRScanner() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
-    // Create audio for scan feedback
-    audioRef.current = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT')
+    // Create audio for scan feedback (only in browser)
+    if (typeof window !== 'undefined') {
+      audioRef.current = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT')
+    }
     
     return () => {
       stopCamera()
@@ -516,7 +518,7 @@ export function QRScanner() {
 
         <div className="text-xs text-gray-500 mt-4">
           <p>Point the camera at a QR code to automatically scan, or paste QR data manually above.</p>
-          <p className="mt-1">Use "Load Test QR" to test with sample data, or "Debug Info" to check scanner status.</p>
+          <p className="mt-1">Use &quot;Load Test QR&quot; to test with sample data, or &quot;Debug Info&quot; to check scanner status.</p>
         </div>
       </CardContent>
       

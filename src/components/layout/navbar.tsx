@@ -5,7 +5,12 @@ import { Button } from '@/components/ui/button'
 import { signOut, getCurrentUser, getUserProfile } from '@/lib/auth'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { NotificationBell } from '@/components/notifications/notification-bell'
+import dynamic from 'next/dynamic'
+
+const NotificationBell = dynamic(() => import('@/components/notifications/notification-bell').then(mod => ({ default: mod.NotificationBell })), {
+  ssr: false,
+  loading: () => <div className="w-8 h-8"></div>
+})
 
 export function Navbar() {
   const [user, setUser] = useState<any>(null)

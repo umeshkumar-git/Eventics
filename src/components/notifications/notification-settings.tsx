@@ -26,7 +26,7 @@ export function NotificationSettings() {
       if (newPermission === 'granted') {
         // Show test notification
         notificationManager.showNotification('Notifications Enabled!', {
-          body: 'You\'ll now receive updates about events and registrations.',
+          body: 'You&apos;ll now receive updates about events and registrations.',
         })
       }
     } catch (error) {
@@ -54,7 +54,7 @@ export function NotificationSettings() {
         return {
           icon: <CheckCircle className="w-5 h-5 text-green-600" />,
           text: 'Enabled',
-          description: 'You\'ll receive browser notifications for important updates.',
+          description: 'You&apos;ll receive browser notifications for important updates.',
           variant: 'default' as const
         }
       case 'denied':
@@ -155,8 +155,8 @@ export function NotificationSettings() {
             <div className="text-sm text-gray-600">
               <p>To enable notifications:</p>
               <ol className="list-decimal list-inside mt-2 space-y-1">
-                <li>Click the lock icon in your browser's address bar</li>
-                <li>Change notifications from "Block" to "Allow"</li>
+                <li>Click the lock icon in your browser&apos;s address bar</li>
+                <li>Change notifications from &quot;Block&quot; to &quot;Allow&quot;</li>
                 <li>Refresh the page</li>
               </ol>
             </div>
@@ -175,7 +175,7 @@ export function NotificationSettings() {
         </div>
 
         <div className="text-xs text-gray-500 space-y-1">
-          <p><strong>What you'll be notified about:</strong></p>
+          <p><strong>What you&apos;ll be notified about:</strong></p>
           <ul className="list-disc list-inside space-y-1 ml-2">
             <li>New events available for registration</li>
             <li>Registration confirmations</li>
