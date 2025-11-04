@@ -2,14 +2,35 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 
 export async function GET() {
+  // Check environment variables
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  
   return NextResponse.json({ 
     message: 'QR scan API is working',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    environment: {
+      supabaseConfigured: !!(supabaseUrl && supabaseKey && supabaseUrl !== 'https://placeholder.supabase.co'),
+      supabaseUrl: supabaseUrl ? `${supabaseUrl.substring(0, 20)}...` : 'NOT SET',
+      supabaseKey: supabaseKey ? `${supabaseKey.substring(0, 10)}...` : 'NOT SET'
+    }
   })
 }
 
 export async function POST(request: NextRequest) {
   console.log('QR scan API called')
+  
+  // Check if Supabase is configured
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  
+  if (!supabaseUrl || !supabaseKey || supabaseUrl === 'https://placeholder.supabase.co') {
+    console.error('Supabase not configured:', { supabaseUrl: !!supabaseUrl, supabaseKey: !!supabaseKey })
+    return NextResponse.json({ 
+      error: 'Database not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY environment variables in Vercel.' 
+    }, { status: 500 })
+  }
+  
   try {
     const body = await request.json()
     console.log('Request body:', body)
