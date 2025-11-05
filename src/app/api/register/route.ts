@@ -12,6 +12,21 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { event_id, user_id, user_email, event_title } = body
 
+    // Check user role - admins cannot register for events
+    const { data: userProfile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user_id)
+      .single()
+
+    if (profileError) {
+      return NextResponse.json({ error: 'User profile not found' }, { status: 404 })
+    }
+
+    if (userProfile.role === 'admin') {
+      return NextResponse.json({ error: 'Admins cannot register for events' }, { status: 403 })
+    }
+
     // Check if user is already registered
     const { data: existingRegistration } = await supabase
       .from('registrations')

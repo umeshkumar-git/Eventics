@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabase, supabaseAdmin } from '@/lib/supabase'
 import { createRegistrationData } from '@/lib/qr-generator'
 
 export async function GET() {
   try {
+    // Use admin client to bypass RLS for testing
+    const dbClient = supabaseAdmin || supabase
+    
     // Get available events and registrations for debugging
-    const { data: events, error: eventsError } = await supabase
+    const { data: events, error: eventsError } = await dbClient
       .from('events')
       .select('id, title')
       .limit(5)
 
-    const { data: registrations, error: regError } = await supabase
+    const { data: registrations, error: regError } = await dbClient
       .from('registrations')
       .select('id, user_id, event_id, attended')
       .limit(5)
