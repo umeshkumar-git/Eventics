@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { StorageService } from '@/lib/storage'
-import { getCurrentUser } from '@/lib/auth'
+import { requireAdmin } from '@/lib/auth-server'
 
 export async function POST(
   request: NextRequest,
@@ -9,21 +9,16 @@ export async function POST(
 ) {
   try {
     // Check authentication and admin role
-    const user = await getCurrentUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await requireAdmin(request)
+    
+    if ('error' in authResult) {
+      return NextResponse.json(
+        { error: authResult.error },
+        { status: authResult.status }
+      )
     }
-
-    // Check if user is admin
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (profile?.role !== 'admin') {
-      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
-    }
+    
+    const { user } = authResult
 
     const { id: eventId } = await params
     const formData = await request.formData()
@@ -90,20 +85,13 @@ export async function DELETE(
 ) {
   try {
     // Check authentication and admin role
-    const user = await getCurrentUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    // Check if user is admin
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (profile?.role !== 'admin') {
-      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    const authResult = await requireAdmin(request)
+    
+    if ('error' in authResult) {
+      return NextResponse.json(
+        { error: authResult.error },
+        { status: authResult.status }
+      )
     }
 
     const { id: eventId } = await params

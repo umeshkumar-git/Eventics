@@ -27,10 +27,20 @@ export function BulkNotificationPanel() {
     setResult(null)
 
     try {
+      // Get the current session
+      const { supabase } = await import('@/lib/supabase')
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      if (!session) {
+        setResult({ success: false, message: 'No active session. Please log in again.' })
+        return
+      }
+
       const response = await fetch('/api/admin/bulk-notification', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
         },
         body: JSON.stringify({
           title: title.trim(),

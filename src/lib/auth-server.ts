@@ -11,9 +11,16 @@ export async function getServerUser(request: NextRequest) {
     
     // Get the authorization header
     const authHeader = request.headers.get('authorization')
-    if (authHeader) {
+    if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.replace('Bearer ', '')
-      const { data: { user }, error } = await supabase.auth.getUser(token)
+      
+      // Set the session for this request
+      await supabase.auth.setSession({
+        access_token: token,
+        refresh_token: '' // We don't need refresh token for this operation
+      })
+      
+      const { data: { user }, error } = await supabase.auth.getUser()
       if (error) throw error
       return user
     }
