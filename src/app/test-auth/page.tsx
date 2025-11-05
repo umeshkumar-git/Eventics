@@ -146,16 +146,22 @@ export default function TestAuthPage() {
   const testLogin = async () => {
     setLoading(true)
     try {
-      // Test login with cookie setting
+      // Test login with cookie setting - you need to provide real credentials
+      const email = prompt('Enter your email:')
+      const password = prompt('Enter your password:')
+      
+      if (!email || !password) {
+        setResult({ error: 'Email and password required' })
+        setLoading(false)
+        return
+      }
+      
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          email: 'test@example.com', // Replace with actual test credentials
-          password: 'testpassword123'
-        })
+        body: JSON.stringify({ email, password })
       })
       
       const data = await response.json()
