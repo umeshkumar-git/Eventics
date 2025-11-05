@@ -364,7 +364,7 @@ export function QRScanner() {
             showNotification('error', result.error)
             return
           }
-        } catch (parseError) {
+        } catch {
           // If we can't parse JSON, it's likely a real 404 (API not found)
           if (response.status === 404) {
             throw new Error('QR scanning service not available (404). The API endpoint may not be deployed correctly.')
@@ -613,7 +613,7 @@ export function QRScanner() {
                       try {
                         result = await scannerRef.current.decodeOnceFromVideoDevice(undefined, videoRef.current)
                         if (result) break
-                      } catch (attemptError) {
+                      } catch {
                         if (attempt < 2) {
                           await new Promise(resolve => setTimeout(resolve, 200))
                         }
@@ -649,7 +649,7 @@ export function QRScanner() {
                     } else {
                       showNotification('error', 'No QR code detected - try adjusting camera position')
                     }
-                  } catch (error) {
+                  } catch {
                     showNotification('error', 'Scan failed - ensure QR code is clearly visible')
                   } finally {
                     setLoading(false)
@@ -707,7 +707,7 @@ export function QRScanner() {
         )}
 
         <div className="text-sm text-gray-600 mt-4">
-          <p><strong>How to use:</strong> Start the camera and click "Scan QR Code" when pointing at a QR code, or paste QR data manually above.</p>
+          <p><strong>How to use:</strong> Start the camera and click &quot;Scan QR Code&quot; when pointing at a QR code, or paste QR data manually above.</p>
         </div>
       </CardContent>
       

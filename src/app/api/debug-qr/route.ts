@@ -46,10 +46,9 @@ export async function POST(request: NextRequest) {
       errors: { eventsError, profilesError, regError }
     })
 
-    // If we have registrations, get the full data with joins
-    let fullRegistrations = null
+    // If we have registrations, get the full data with joins (for future use)
     if (allRegistrations && allRegistrations.length > 0) {
-      const { data: fullRegs } = await dbClient
+      await dbClient
         .from('registrations')
         .select(`
           id, 
@@ -59,7 +58,6 @@ export async function POST(request: NextRequest) {
           events (id, title),
           profiles (id, full_name, email)
         `)
-      fullRegistrations = fullRegs
     }
 
     // Find exact match
