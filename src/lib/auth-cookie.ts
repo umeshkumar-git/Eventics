@@ -44,12 +44,27 @@ export async function requireAdminFromCookies(request: NextRequest) {
     const user = await getAuthenticatedUserFromCookies(request)
     
     if (!user) {
-      return { error: 'Unauthorized', status: 401 }
+      return { error: 'No session found', status: 401 }
     }
     
-    // Create a simple Supabase client to check admin status
-    const { createClient } = await import('@supabase/supabase-js')
-    const supabase = createClient(supabaseUrl, supabaseAnonKey)
+    // Create a Supabase client configured to use cookies for profile lookup
+    const supabase = createServerClient(
+      supabaseUrl,
+      supabaseAnonKey,
+      {
+        cookies: {
+          get(name: string) {
+            return request.cookies.get(name)?.value
+          },
+          set() {
+            // We don't need to set cookies in API routes
+          },
+          remove() {
+            // We don't need to remove cookies in API routes
+          },
+        },
+      }
+    )
     
     const { data: profile, error } = await supabase
       .from('profiles')

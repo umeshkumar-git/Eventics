@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { supabase } from '@/lib/supabase'
+import { LoginForm } from '@/components/auth/login-form'
 
 export default function TestAuthPage() {
   const [result, setResult] = useState<any>(null)
@@ -96,6 +97,84 @@ export default function TestAuthPage() {
     }
   }
 
+  const testCookieAuth = async () => {
+    setLoading(true)
+    try {
+      // Test the cookie auth endpoint (should work after proper login)
+      const response = await fetch('/api/test-cookie-auth')
+      
+      const data = await response.json()
+      setResult({ 
+        status: response.status,
+        data,
+        endpoint: 'cookie-auth'
+      })
+      
+    } catch (error) {
+      setResult({ 
+        error: 'Cookie auth test failed', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const testDebugCookies = async () => {
+    setLoading(true)
+    try {
+      // Test what cookies are being sent
+      const response = await fetch('/api/debug-cookies')
+      
+      const data = await response.json()
+      setResult({ 
+        status: response.status,
+        data,
+        endpoint: 'debug-cookies'
+      })
+      
+    } catch (error) {
+      setResult({ 
+        error: 'Cookie debug test failed', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const testLogin = async () => {
+    setLoading(true)
+    try {
+      // Test login with cookie setting
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: 'test@example.com', // Replace with actual test credentials
+          password: 'testpassword123'
+        })
+      })
+      
+      const data = await response.json()
+      setResult({ 
+        status: response.status,
+        data,
+        message: 'Login test - cookies should now be set'
+      })
+      
+    } catch (error) {
+      setResult({ 
+        error: 'Login test failed', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const testPosterUpload = async () => {
     setLoading(true)
     try {
@@ -139,18 +218,32 @@ export default function TestAuthPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-2xl mx-auto">
-        <Card>
-          <CardHeader>
-            <CardTitle>Authentication Test Page</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      <div className="max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div>
+            <LoginForm onSuccess={() => setResult({ message: 'Login successful! You can now test cookie auth.' })} />
+          </div>
+          <div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Authentication Tests</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
             <div className="flex space-x-4 flex-wrap gap-2">
               <Button onClick={testToken} disabled={loading}>
                 Test Token Auth
               </Button>
               <Button onClick={testSimpleAuth} disabled={loading}>
                 Test Simple Auth
+              </Button>
+              <Button onClick={testLogin} disabled={loading} variant="outline">
+                Test Login (Set Cookies)
+              </Button>
+              <Button onClick={testDebugCookies} disabled={loading} variant="secondary">
+                Debug Cookies
+              </Button>
+              <Button onClick={testCookieAuth} disabled={loading}>
+                Test Cookie Auth
               </Button>
               <Button onClick={testPosterUpload} disabled={loading}>
                 Test Poster Endpoint
@@ -164,8 +257,10 @@ export default function TestAuthPage() {
                 </pre>
               </div>
             )}
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </div>
   )

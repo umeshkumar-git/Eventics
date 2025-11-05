@@ -1,62 +1,83 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
 
-export const runtime = 'nodejs'
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
 export async function POST(request: NextRequest) {
   try {
     const { email, password, fullName } = await request.json()
 
-    // Validate environment variables
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    if (!email || !password || !fullName) {
+      return NextResponse.json(
+        { error: 'Email, password, and full name are required' },
+        { status: 400 }
+      )
     }
 
-    // Dynamic import to avoid build-time issues
-    const { createClient } = await import('@supabase/supabase-js')
-    
-    // Initialize Supabase client at runtime
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    const response = NextResponse.json({ success: true })
+
+    // Create a Supabase client configured to use cookies
+    const supabase = createServerClient(
+      supabaseUrl,
+      supabaseAnonKey,
+      {
+        cookies: {
+          get(name: string) {
+            return request.cookies.get(name)?.value
+          },
+          set(name: string, value: string, options: any) {
+            response.cookies.set({
+              name,
+              value,
+              ...options,
+            })
+          },
+          remove(name: string, options: any) {
+            response.cookies.set({
+              name,
+              value: '',
+              ...options,
+            })
+          },
+        },
+      }
     )
 
-    // Create user with admin client
-    const { data, error } = await supabase.auth.admin.createUser({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      email_confirm: true,
-      user_metadata: {
-        full_name: fullName
-      }
+      options: {
+        data: {
+          full_name: fullName,
+        },
+      },
     })
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 })
+      return NextResponse.json(
+        { error: error.message },
+        { status: 400 }
+      )
     }
 
-    // Create profile
-    if (data.user) {
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .insert({
-          id: data.user.id,
-          email: data.user.email!,
-          full_name: fullName,
-          role: 'user',
-        })
-
-      if (profileError) {
-        console.error('Profile creation error:', profileError)
-        // Don't fail signup if profile creation fails
-      }
-    }
-
-    return NextResponse.json({ 
+    return NextResponse.json({
+      success: true,
       user: data.user,
-      message: 'User created successfully' 
+      session: data.session,
+      message: data.user?.email_confirmed_at 
+        ? 'Account created successfully' 
+        : 'Account created. Please check your email to confirm your account.'
+    }, { 
+      status: 200,
+      headers: response.headers
     })
+
   } catch (error) {
-    console.error('Signup API error:', error)
-    return NextResponse.json({ error: 'Signup failed' }, { status: 500 })
+    console.error('Signup error:', error)
+    return NextResponse.json(
+      { error: 'Signup failed' },
+      { status: 500 }
+    )
   }
 }
