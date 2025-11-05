@@ -867,6 +867,45 @@ export function QRScanner() {
             >
               Test API
             </Button>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={async () => {
+                if (!qrData.trim()) {
+                  showNotification('error', 'Please enter or scan QR data first')
+                  return
+                }
+                
+                try {
+                  setLoading(true)
+                  const response = await fetch('/api/debug-qr', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ qr_data: qrData })
+                  })
+                  
+                  const result = await response.json()
+                  console.log('QR Debug Result:', result)
+                  
+                  if (result.matches?.exact) {
+                    showNotification('success', `✅ Valid QR! Found registration for ${result.matches.exact.userName}`)
+                  } else if (result.matches?.byId) {
+                    showNotification('error', `❌ ID exists but event/user mismatch. Expected: ${result.scannedData.eventId}/${result.scannedData.userId}, Found: ${result.matches.byId.eventId}/${result.matches.byId.userId}`)
+                  } else {
+                    showNotification('error', `❌ No matching registration found. Total registrations: ${result.totalRegistrations}`)
+                  }
+                  
+                } catch (error) {
+                  console.error('QR debug error:', error)
+                  showNotification('error', 'Debug failed')
+                } finally {
+                  setLoading(false)
+                }
+              }}
+              disabled={loading || !qrData.trim()}
+            >
+              Debug QR
+            </Button>
           </div>
         </div>
 
