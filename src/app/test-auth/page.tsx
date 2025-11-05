@@ -143,6 +143,41 @@ export default function TestAuthPage() {
     }
   }
 
+  const testStorageDebug = async () => {
+    setLoading(true)
+    try {
+      // Get the current session
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      if (!session) {
+        setResult({ error: 'No session found', message: 'Please log in first' })
+        return
+      }
+      
+      // Test storage permissions
+      const response = await fetch('/api/debug-storage', {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`
+        }
+      })
+      
+      const data = await response.json()
+      setResult({ 
+        status: response.status,
+        data,
+        endpoint: 'storage-debug'
+      })
+      
+    } catch (error) {
+      setResult({ 
+        error: 'Storage debug test failed', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const testDebugCookies = async () => {
     setLoading(true)
     try {
@@ -359,6 +394,9 @@ export default function TestAuthPage() {
               </Button>
               <Button onClick={testCookieAuth} disabled={loading} variant="destructive">
                 Test Admin Cookie Auth
+              </Button>
+              <Button onClick={testStorageDebug} disabled={loading} variant="outline">
+                Debug Storage Permissions
               </Button>
               <Button onClick={testSimpleUpload} disabled={loading} variant="secondary">
                 Test Simple Upload
