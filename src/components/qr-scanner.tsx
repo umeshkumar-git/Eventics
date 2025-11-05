@@ -599,18 +599,13 @@ export function QRScanner() {
         </div>
 
         <div className="flex space-x-2">
-          <Button onClick={() => handleScan()} disabled={loading || !qrData.trim()} className="flex-1">
-            {loading ? 'Scanning...' : 'Process QR Code'}
-          </Button>
-          {cameraActive && (
+          {cameraActive ? (
             <Button 
-              variant="outline" 
               onClick={async () => {
                 if (scannerRef.current && videoRef.current) {
                   setLoading(true)
                   try {
-                    console.log('Manual scan attempt...')
-                    showNotification('success', 'Attempting manual scan...')
+                    showNotification('success', 'Scanning QR code...')
                     
                     // Try multiple scan attempts for better reliability
                     let result = null
@@ -619,28 +614,26 @@ export function QRScanner() {
                         result = await scannerRef.current.decodeOnceFromVideoDevice(undefined, videoRef.current)
                         if (result) break
                       } catch (attemptError) {
-                        console.log(`Manual scan attempt ${attempt + 1} failed:`, attemptError instanceof Error ? attemptError.message : 'Unknown error')
                         if (attempt < 2) {
-                          await new Promise(resolve => setTimeout(resolve, 200)) // Wait 200ms between attempts
+                          await new Promise(resolve => setTimeout(resolve, 200))
                         }
                       }
                     }
                     
                     if (result) {
                       const qrText = result.getText()
-                      console.log('Manual scan result:', qrText)
                       
-                      // Check for duplicate manual scans
+                      // Check for duplicate scans
                       if (lastScannedRef.current === qrText) {
                         showNotification('error', 'Same QR code already scanned recently')
                         return
                       }
                       
-                      // Set processing state immediately
+                      // Process the QR code
                       setIsProcessing(true)
                       lastScannedRef.current = qrText
                       setQrData(qrText)
-                      showNotification('success', 'Manual scan successful!')
+                      showNotification('success', 'QR code detected!')
                       
                       // Stop camera and process
                       stopCamera()
@@ -656,18 +649,22 @@ export function QRScanner() {
                     } else {
                       showNotification('error', 'No QR code detected - try adjusting camera position')
                     }
-                  } catch (manualError) {
-                    console.log('Manual scan failed:', manualError)
-                    showNotification('error', 'Manual scan failed - ensure QR code is clearly visible')
+                  } catch (error) {
+                    showNotification('error', 'Scan failed - ensure QR code is clearly visible')
                   } finally {
                     setLoading(false)
                   }
                 }
               }}
               disabled={loading}
+              className="flex-1"
             >
               <Scan className="w-4 h-4 mr-2" />
-              {loading ? 'Scanning...' : 'Manual Scan'}
+              {loading ? 'Scanning...' : 'Scan QR Code'}
+            </Button>
+          ) : (
+            <Button onClick={() => handleScan()} disabled={loading || !qrData.trim()} className="flex-1">
+              {loading ? 'Processing...' : 'Process QR Code'}
             </Button>
           )}
           <Button variant="outline" onClick={resetScanner}>
@@ -709,259 +706,8 @@ export function QRScanner() {
           </div>
         )}
 
-        {/* Debug Section */}
-        <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
-          <Label className="text-xs font-medium">Debug & Testing</Label>
-          <div className="flex flex-wrap gap-2">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => {
-                console.log('Scanner debug info:', {
-                  scannerExists: !!scannerRef.current,
-                  videoExists: !!videoRef.current,
-                  cameraActive,
-                  scanning,
-                  isProcessing,
-                  videoReadyState: videoRef.current?.readyState,
-                  videoSrcObject: !!videoRef.current?.srcObject,
-                  streamActive: streamRef.current?.active,
-                  lastScanned: lastScannedRef.current
-                })
-                showNotification('success', 'Scanner debug info logged to console')
-              }}
-            >
-              Scanner Debug
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => {
-                const testData = JSON.stringify({
-                  eventId: 'test-event-123',
-                  userId: 'test-user-456', 
-                  registrationId: 'test-reg-789',
-                  timestamp: new Date().toISOString()
-                })
-                setQrData(testData)
-                showNotification('error', 'Test QR loaded - This will show "Invalid registration" (expected)')
-              }}
-            >
-              Load Test QR (Invalid)
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={async () => {
-                try {
-                  setLoading(true)
-                  const response = await fetch('/api/test-qr')
-                  
-                  if (!response.ok) {
-                    const result = await response.json()
-                    console.error('Test QR error details:', result)
-                    
-                    if (response.status === 404) {
-                      showNotification('error', result.error || 'No valid registrations found')
-                      if (result.debug) {
-                        console.log('Debug info:', result.debug)
-                      }
-                      return
-                    }
-                    throw new Error(result.error || `Server error: ${response.status}`)
-                  }
-                  
-                  const result = await response.json()
-                  console.log('Valid QR generated:', result)
-                  setQrData(result.qrData)
-                  showNotification('success', `Valid test QR loaded for: ${result.eventTitle}`)
-                } catch (error) {
-                  console.error('Test QR error:', error)
-                  const errorMsg = error instanceof Error ? error.message : 'Cannot generate valid test QR - API error'
-                  showNotification('error', errorMsg)
-                } finally {
-                  setLoading(false)
-                }
-              }}
-              disabled={loading}
-            >
-              Load Valid QR
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={async () => {
-                try {
-                  setLoading(true)
-                  const response = await fetch('/api/debug-db')
-                  
-                  if (response.ok) {
-                    const result = await response.json()
-                    console.log('Database status:', result)
-                    
-                    const { counts } = result
-                    const message = `DB Status: ${counts.events} events, ${counts.registrations} registrations, ${counts.profiles} profiles`
-                    showNotification('success', message)
-                    
-                    if (counts.events === 0) {
-                      showNotification('error', 'No events found - create an event first')
-                    } else if (counts.registrations === 0) {
-                      showNotification('error', 'No registrations found - register for an event first')
-                    }
-                  } else {
-                    showNotification('error', 'Database check failed')
-                  }
-                } catch (error) {
-                  console.error('Database check error:', error)
-                  showNotification('error', 'Database check failed')
-                } finally {
-                  setLoading(false)
-                }
-              }}
-              disabled={loading}
-            >
-              Check DB
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => {
-                console.log('Current states:', {
-                  cameraActive,
-                  scanning,
-                  cameraLoading,
-                  hasStream: !!streamRef.current,
-                  hasScanner: !!scannerRef.current,
-                  videoElement: !!videoRef.current,
-                  videoSrc: videoRef.current?.srcObject,
-                  streamTracks: streamRef.current?.getTracks().map(t => ({
-                    kind: t.kind,
-                    enabled: t.enabled,
-                    readyState: t.readyState
-                  }))
-                })
-                showNotification('success', 'Debug info logged to console')
-              }}
-            >
-              Debug Info
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={async () => {
-                try {
-                  setLoading(true)
-                  console.log('Testing API connectivity...')
-                  
-                  // Test health endpoint first
-                  try {
-                    const healthResponse = await fetch('/api/health')
-                    if (healthResponse.ok) {
-                      const healthData = await healthResponse.json()
-                      console.log('Health check:', healthData)
-                    }
-                  } catch (healthError) {
-                    console.log('Health check failed:', healthError)
-                  }
-                  
-                  // Test GET endpoint
-                  const getResponse = await fetch('/api/scan-qr')
-                  console.log('GET /api/scan-qr status:', getResponse.status)
-                  
-                  if (getResponse.ok) {
-                    const getResult = await getResponse.json()
-                    console.log('GET response:', getResult)
-                  } else {
-                    console.error('GET failed with status:', getResponse.status)
-                    showNotification('error', `API GET failed: ${getResponse.status}`)
-                    return
-                  }
-                  
-                  // Test POST endpoint with sample data
-                  const testData = JSON.stringify({
-                    eventId: 'test',
-                    userId: 'test',
-                    registrationId: 'test'
-                  })
-                  
-                  const postResponse = await fetch('/api/scan-qr', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ qr_data: testData })
-                  })
-                  
-                  console.log('POST /api/scan-qr status:', postResponse.status)
-                  const postResult = await postResponse.text()
-                  console.log('POST response:', postResult)
-                  
-                  // Determine overall API status
-                  if (getResponse.ok) {
-                    if (postResponse.status === 404 && postResult.includes('Invalid registration')) {
-                      showNotification('success', '✅ API is working! POST returns "Invalid registration" as expected for test data.')
-                    } else if (postResponse.ok) {
-                      showNotification('success', '✅ API is fully functional!')
-                    } else {
-                      showNotification('error', `API GET works but POST failed: ${postResponse.status}`)
-                    }
-                  }
-                  
-                } catch (error) {
-                  console.error('API test error:', error)
-                  showNotification('error', `API test failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
-                } finally {
-                  setLoading(false)
-                }
-              }}
-              disabled={loading}
-            >
-              Test API
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={async () => {
-                if (!qrData.trim()) {
-                  showNotification('error', 'Please enter or scan QR data first')
-                  return
-                }
-                
-                try {
-                  setLoading(true)
-                  const response = await fetch('/api/debug-qr', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ qr_data: qrData })
-                  })
-                  
-                  const result = await response.json()
-                  console.log('QR Debug Result:', result)
-                  
-                  if (result.matches?.exact) {
-                    showNotification('success', `✅ Valid QR! Found registration for ${result.matches.exact.userName}`)
-                  } else if (result.matches?.byId) {
-                    showNotification('error', `❌ ID exists but event/user mismatch. Expected: ${result.scannedData.eventId}/${result.scannedData.userId}, Found: ${result.matches.byId.eventId}/${result.matches.byId.userId}`)
-                  } else {
-                    showNotification('error', `❌ No matching registration found. Total registrations: ${result.totalRegistrations}`)
-                  }
-                  
-                } catch (error) {
-                  console.error('QR debug error:', error)
-                  showNotification('error', 'Debug failed')
-                } finally {
-                  setLoading(false)
-                }
-              }}
-              disabled={loading || !qrData.trim()}
-            >
-              Debug QR
-            </Button>
-          </div>
-        </div>
-
-        <div className="text-xs text-gray-500 mt-4 space-y-1">
-          <p><strong>How to use:</strong> Point camera at a QR code for automatic scanning, or paste QR data manually above.</p>
-          <p><strong>Testing:</strong> Generate a real QR code by registering for an event first. Test QR data will show &quot;Invalid registration&quot;.</p>
-          <p><strong>Troubleshooting:</strong> Use &quot;Test API&quot; to verify connectivity. &quot;Invalid registration&quot; errors are normal for test data. Camera issues can be fixed by refreshing the page.</p>
+        <div className="text-sm text-gray-600 mt-4">
+          <p><strong>How to use:</strong> Start the camera and click "Scan QR Code" when pointing at a QR code, or paste QR data manually above.</p>
         </div>
       </CardContent>
       
