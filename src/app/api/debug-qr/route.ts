@@ -20,17 +20,44 @@ export async function POST(request: NextRequest) {
 
     const { eventId, userId, registrationId } = parsedData
 
-    // Get all registrations to compare
-    const { data: allRegistrations } = await supabase
+    // First check database connection and basic queries
+    const { data: events, error: eventsError } = await supabase
+      .from('events')
+      .select('id, title')
+      .limit(5)
+
+    const { data: profiles, error: profilesError } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .limit(5)
+
+    // Get all registrations to compare (without joins first to see if data exists)
+    const { data: allRegistrations, error: regError } = await supabase
       .from('registrations')
-      .select(`
-        id, 
-        event_id, 
-        user_id, 
-        attended,
-        events!inner (id, title),
-        profiles!inner (id, full_name, email)
-      `)
+      .select('id, event_id, user_id, attended')
+
+    console.log('Database check:', {
+      events: events?.length || 0,
+      profiles: profiles?.length || 0,
+      registrations: allRegistrations?.length || 0,
+      errors: { eventsError, profilesError, regError }
+    })
+
+    // If we have registrations, get the full data with joins
+    let fullRegistrations = null
+    if (allRegistrations && allRegistrations.length > 0) {
+      const { data: fullRegs } = await supabase
+        .from('registrations')
+        .select(`
+          id, 
+          event_id, 
+          user_id, 
+          attended,
+          events (id, title),
+          profiles (id, full_name, email)
+        `)
+      fullRegistrations = fullRegs
+    }
 
     // Find exact match
     const exactMatch = allRegistrations?.find(r => 
@@ -47,39 +74,43 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       scannedData: { eventId, userId, registrationId },
+      databaseStatus: {
+        eventsCount: events?.length || 0,
+        profilesCount: profiles?.length || 0,
+        registrationsCount: allRegistrations?.length || 0,
+        errors: {
+          events: eventsError?.message || null,
+          profiles: profilesError?.message || null,
+          registrations: regError?.message || null
+        }
+      },
       totalRegistrations: allRegistrations?.length || 0,
       matches: {
         exact: exactMatch ? {
           id: exactMatch.id,
           eventId: exactMatch.event_id,
           userId: exactMatch.user_id,
-          attended: exactMatch.attended,
-          eventTitle: (exactMatch.events as any)?.title,
-          userName: (exactMatch.profiles as any)?.full_name
+          attended: exactMatch.attended
         } : null,
         byId: idMatch ? {
           id: idMatch.id,
           eventId: idMatch.event_id,
-          userId: idMatch.user_id,
-          eventTitle: (idMatch.events as any)?.title,
-          userName: (idMatch.profiles as any)?.full_name
+          userId: idMatch.user_id
         } : null,
         byEventAndUser: eventUserMatch ? {
           id: eventUserMatch.id,
           eventId: eventUserMatch.event_id,
-          userId: eventUserMatch.user_id,
-          eventTitle: (eventUserMatch.events as any)?.title,
-          userName: (eventUserMatch.profiles as any)?.full_name
+          userId: eventUserMatch.user_id
         } : null
       },
       allRegistrations: allRegistrations?.map(r => ({
         id: r.id,
         eventId: r.event_id,
         userId: r.user_id,
-        attended: r.attended,
-        eventTitle: (r.events as any)?.title,
-        userName: (r.profiles as any)?.full_name
-      })) || []
+        attended: r.attended
+      })) || [],
+      availableEvents: events?.map(e => ({ id: e.id, title: e.title })) || [],
+      availableProfiles: profiles?.map(p => ({ id: p.id, name: p.full_name })) || []
     })
   } catch (error) {
     console.error('Debug QR error:', error)
