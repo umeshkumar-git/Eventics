@@ -1,0 +1,73 @@
+import { NextRequest } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+
+export async function getAuthenticatedUserFromCookies(request: NextRequest) {
+  try {
+    // Create a Supabase client configured to use cookies
+    const supabase = createServerClient(
+      supabaseUrl,
+      supabaseAnonKey,
+      {
+        cookies: {
+          get(name: string) {
+            return request.cookies.get(name)?.value
+          },
+          set() {
+            // We don't need to set cookies in API routes
+          },
+          remove() {
+            // We don't need to remove cookies in API routes
+          },
+        },
+      }
+    )
+
+    const { data: { user }, error } = await supabase.auth.getUser()
+    
+    if (error) {
+      console.error('Cookie auth error:', error.message)
+      return null
+    }
+    
+    return user
+  } catch (error) {
+    console.error('Cookie auth failed:', error)
+    return null
+  }
+}
+
+export async function requireAdminFromCookies(request: NextRequest) {
+  try {
+    const user = await getAuthenticatedUserFromCookies(request)
+    
+    if (!user) {
+      return { error: 'Unauthorized', status: 401 }
+    }
+    
+    // Create a simple Supabase client to check admin status
+    const { createClient } = await import('@supabase/supabase-js')
+    const supabase = createClient(supabaseUrl, supabaseAnonKey)
+    
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single()
+    
+    if (error || !profile) {
+      return { error: 'Profile not found', status: 404 }
+    }
+    
+    if (profile.role !== 'admin') {
+      return { error: 'Admin access required', status: 403 }
+    }
+    
+    return { user, profile }
+  } catch (error) {
+    console.error('Admin check failed:', error)
+    return { error: 'Authentication failed', status: 500 }
+  }
+}

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { StorageService } from '@/lib/storage'
-import { requireAdmin } from '@/lib/auth-server'
+import { requireAdminAuth } from '@/lib/auth-api'
 
 export async function POST(
   request: NextRequest,
@@ -9,7 +9,7 @@ export async function POST(
 ) {
   try {
     // Check authentication and admin role
-    const authResult = await requireAdmin(request)
+    const authResult = await requireAdminAuth(request)
     
     if ('error' in authResult) {
       return NextResponse.json(
@@ -85,7 +85,7 @@ export async function DELETE(
 ) {
   try {
     // Check authentication and admin role
-    const authResult = await requireAdmin(request)
+    const authResult = await requireAdminAuth(request)
     
     if ('error' in authResult) {
       return NextResponse.json(
