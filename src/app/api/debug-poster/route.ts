@@ -3,6 +3,14 @@ import { supabase } from '@/lib/supabase'
 import { StorageService } from '@/lib/storage'
 import { requireAdminAuth } from '@/lib/auth-api'
 
+export async function GET() {
+  return NextResponse.json({
+    message: 'Debug poster endpoint is working',
+    methods: ['GET', 'POST'],
+    timestamp: new Date().toISOString()
+  })
+}
+
 export async function POST(request: NextRequest) {
   try {
     console.log('=== Poster Upload Debug ===')

@@ -204,6 +204,62 @@ export default function TestAuthPage() {
     }
   }
 
+  const testSimpleUpload = async () => {
+    setLoading(true)
+    try {
+      // Create a test image file (1x1 pixel PNG)
+      const canvas = document.createElement('canvas')
+      canvas.width = 1
+      canvas.height = 1
+      const ctx = canvas.getContext('2d')
+      ctx!.fillStyle = '#FF0000'
+      ctx!.fillRect(0, 0, 1, 1)
+      
+      // Convert canvas to blob
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          setResult({ error: 'Failed to create test image' })
+          setLoading(false)
+          return
+        }
+        
+        const testFile = new File([blob], 'test-poster.png', { type: 'image/png' })
+        const formData = new FormData()
+        formData.append('poster', testFile)
+        
+        try {
+          // Test the simple upload endpoint first
+          const response = await fetch('/api/test-upload', {
+            method: 'POST',
+            body: formData
+          })
+          
+          const data = await response.json()
+          setResult({ 
+            status: response.status,
+            data,
+            message: 'Simple upload test (no auth required)'
+          })
+          
+        } catch (error) {
+          setResult({ 
+            error: 'Simple upload test failed', 
+            details: error instanceof Error ? error.message : 'Unknown error' 
+          })
+        } finally {
+          setLoading(false)
+        }
+      }, 'image/png')
+      
+    } catch (error) {
+      setResult({ 
+        error: 'Upload test failed', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      })
+      setLoading(false)
+    }
+  }
+
   const testPosterUpload = async () => {
     setLoading(true)
     try {
@@ -303,6 +359,9 @@ export default function TestAuthPage() {
               </Button>
               <Button onClick={testCookieAuth} disabled={loading} variant="destructive">
                 Test Admin Cookie Auth
+              </Button>
+              <Button onClick={testSimpleUpload} disabled={loading} variant="secondary">
+                Test Simple Upload
               </Button>
               <Button onClick={testPosterUpload} disabled={loading}>
                 Debug Poster Upload
