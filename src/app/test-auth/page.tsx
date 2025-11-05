@@ -107,12 +107,35 @@ export default function TestAuthPage() {
       setResult({ 
         status: response.status,
         data,
-        endpoint: 'cookie-auth'
+        endpoint: 'cookie-auth (admin required)'
       })
       
     } catch (error) {
       setResult({ 
         error: 'Cookie auth test failed', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const testUserAuth = async () => {
+    setLoading(true)
+    try {
+      // Test the user cookie auth endpoint (should work for any authenticated user)
+      const response = await fetch('/api/test-user-auth')
+      
+      const data = await response.json()
+      setResult({ 
+        status: response.status,
+        data,
+        endpoint: 'user-cookie-auth'
+      })
+      
+    } catch (error) {
+      setResult({ 
+        error: 'User cookie auth test failed', 
         details: error instanceof Error ? error.message : 'Unknown error' 
       })
     } finally {
@@ -248,8 +271,11 @@ export default function TestAuthPage() {
               <Button onClick={testDebugCookies} disabled={loading} variant="secondary">
                 Debug Cookies
               </Button>
-              <Button onClick={testCookieAuth} disabled={loading}>
-                Test Cookie Auth
+              <Button onClick={testUserAuth} disabled={loading}>
+                Test User Cookie Auth
+              </Button>
+              <Button onClick={testCookieAuth} disabled={loading} variant="destructive">
+                Test Admin Cookie Auth
               </Button>
               <Button onClick={testPosterUpload} disabled={loading}>
                 Test Poster Endpoint
