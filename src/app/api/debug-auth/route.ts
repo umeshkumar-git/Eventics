@@ -6,11 +6,29 @@ export async function GET() {
   try {
     console.log('=== Auth Debug Started ===')
     
+    // Test 0: Check environment variables
+    const hasSupabaseUrl = !!process.env.NEXT_PUBLIC_SUPABASE_URL
+    const hasSupabaseKey = !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    
+    console.log('Environment check:', { hasSupabaseUrl, hasSupabaseKey })
+    
+    if (!hasSupabaseUrl || !hasSupabaseKey) {
+      return NextResponse.json({
+        error: 'Missing environment variables',
+        details: {
+          hasSupabaseUrl,
+          hasSupabaseKey
+        },
+        step: 'environment_check'
+      }, { status: 500 })
+    }
+    
     // Test 1: Check if we can get current user
     let currentUser
     try {
       currentUser = await getCurrentUser()
       console.log('Current user:', currentUser ? 'Found' : 'Not found')
+      console.log('User details:', currentUser ? { id: currentUser.id, email: currentUser.email } : 'None')
     } catch (error) {
       console.error('Error getting current user:', error)
       return NextResponse.json({
