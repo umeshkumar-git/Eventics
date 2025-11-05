@@ -10,6 +10,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { generateQRCode, createRegistrationData } from '@/lib/qr-generator'
 import { Calendar, MapPin, Users, Clock } from 'lucide-react'
 import { CertificateDownload } from '@/components/certificate-download'
+import Image from 'next/image'
 
 interface Event {
   id: string
@@ -19,6 +20,7 @@ interface Event {
   time: string
   location: string
   max_participants: number
+  poster_url: string | null
   created_at: string
 }
 
@@ -222,6 +224,16 @@ export default function Dashboard() {
 
             return (
               <Card key={event.id} className="hover:shadow-lg transition-shadow">
+                {event.poster_url && (
+                  <div className="relative h-48 w-full">
+                    <Image
+                      src={event.poster_url}
+                      alt={`${event.title} poster`}
+                      fill
+                      className="object-cover rounded-t-lg"
+                    />
+                  </div>
+                )}
                 <CardHeader>
                   <div className="flex justify-between items-start">
                     <CardTitle className="text-xl">{event.title}</CardTitle>

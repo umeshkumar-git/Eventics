@@ -38,6 +38,8 @@ export type Database = {
                     time: string
                     location: string
                     max_participants: number
+                    poster_url: string | null
+                    poster_path: string | null
                     created_at: string
                     updated_at: string
                     created_by: string
@@ -50,6 +52,8 @@ export type Database = {
                     time: string
                     location: string
                     max_participants: number
+                    poster_url?: string | null
+                    poster_path?: string | null
                     created_by: string
                 }
                 Update: {
@@ -59,6 +63,8 @@ export type Database = {
                     time?: string
                     location?: string
                     max_participants?: number
+                    poster_url?: string | null
+                    poster_path?: string | null
                 }
             }
             registrations: {
