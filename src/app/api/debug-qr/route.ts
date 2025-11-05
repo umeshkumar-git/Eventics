@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabase, supabaseAdmin } from '@/lib/supabase'
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,19 +20,22 @@ export async function POST(request: NextRequest) {
 
     const { eventId, userId, registrationId } = parsedData
 
+    // Use admin client for debugging to bypass RLS
+    const dbClient = supabaseAdmin || supabase
+
     // First check database connection and basic queries
-    const { data: events, error: eventsError } = await supabase
+    const { data: events, error: eventsError } = await dbClient
       .from('events')
       .select('id, title')
       .limit(5)
 
-    const { data: profiles, error: profilesError } = await supabase
+    const { data: profiles, error: profilesError } = await dbClient
       .from('profiles')
       .select('id, full_name')
       .limit(5)
 
     // Get all registrations to compare (without joins first to see if data exists)
-    const { data: allRegistrations, error: regError } = await supabase
+    const { data: allRegistrations, error: regError } = await dbClient
       .from('registrations')
       .select('id, event_id, user_id, attended')
 
@@ -46,7 +49,7 @@ export async function POST(request: NextRequest) {
     // If we have registrations, get the full data with joins
     let fullRegistrations = null
     if (allRegistrations && allRegistrations.length > 0) {
-      const { data: fullRegs } = await supabase
+      const { data: fullRegs } = await dbClient
         .from('registrations')
         .select(`
           id, 
@@ -82,7 +85,8 @@ export async function POST(request: NextRequest) {
           events: eventsError?.message || null,
           profiles: profilesError?.message || null,
           registrations: regError?.message || null
-        }
+        },
+        usingServiceRole: !!supabaseAdmin
       },
       totalRegistrations: allRegistrations?.length || 0,
       matches: {

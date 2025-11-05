@@ -3,6 +3,7 @@ import { createBrowserClient } from '@supabase/ssr'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key'
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 // Runtime check for production
 if (typeof window !== 'undefined' && supabaseUrl === 'https://placeholder.supabase.co') {
@@ -10,6 +11,16 @@ if (typeof window !== 'undefined' && supabaseUrl === 'https://placeholder.supaba
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+// Service role client for server-side operations that bypass RLS
+export const supabaseAdmin = supabaseServiceKey 
+  ? createClient(supabaseUrl, supabaseServiceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    })
+  : null
 
 export function createSupabaseClient() {
     return createBrowserClient(supabaseUrl, supabaseAnonKey)

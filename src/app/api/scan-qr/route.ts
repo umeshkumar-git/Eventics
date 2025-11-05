@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabase, supabaseAdmin } from '@/lib/supabase'
 
 export async function GET() {
   // Check environment variables
@@ -30,6 +30,12 @@ export async function POST(request: NextRequest) {
       error: 'Database not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY environment variables in Vercel.' 
     }, { status: 500 })
   }
+
+  // Use admin client for QR scanning to bypass RLS
+  const dbClient = supabaseAdmin || supabase
+  if (!supabaseAdmin) {
+    console.warn('Service role key not configured, using anon key - RLS policies may block access')
+  }
   
   try {
     const body = await request.json()
@@ -48,41 +54,8 @@ export async function POST(request: NextRequest) {
     const { eventId, userId, registrationId } = parsedData
     console.log('Parsed QR data:', { eventId, userId, registrationId })
 
-    // First, let's check if the registration exists at all
-    const { data: registrationCheck, error: checkError } = await supabase
-      .from('registrations')
-      .select('id, event_id, user_id, attended')
-      .eq('id', registrationId)
-      .single()
-
-    console.log('Registration check result:', { registrationCheck, checkError })
-
-    // If registration doesn't exist by ID, let's see what registrations do exist
-    if (checkError || !registrationCheck) {
-      const { data: allRegistrations } = await supabase
-        .from('registrations')
-        .select('id, event_id, user_id, attended')
-        .limit(10)
-      
-      console.log('Available registrations:', allRegistrations)
-      
-      return NextResponse.json({ 
-        error: 'Invalid registration - QR code not found in database',
-        debug: {
-          scannedData: { eventId, userId, registrationId },
-          registrationExists: false,
-          availableRegistrations: allRegistrations?.map(r => ({
-            id: r.id,
-            eventId: r.event_id,
-            userId: r.user_id
-          })) || [],
-          checkError: checkError?.message
-        }
-      }, { status: 404 })
-    }
-
-    // Now get the full registration with related data
-    const { data: registration, error: regError } = await supabase
+    // Verify registration exists using admin client to bypass RLS
+    const { data: registration, error: regError } = await dbClient
       .from('registrations')
       .select(`
         *,
@@ -95,22 +68,37 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (regError || !registration) {
-      console.log('Full registration query failed:', regError)
+      console.log('Registration query failed:', regError)
+      
+      // Debug: Check if registration exists with different criteria
+      const { data: debugReg } = await dbClient
+        .from('registrations')
+        .select('id, event_id, user_id, attended')
+        .eq('id', registrationId)
+        .single()
+      
       return NextResponse.json({ 
-        error: 'Registration found but data mismatch',
+        error: 'Invalid registration - QR code not found in database',
         debug: {
           scannedData: { eventId, userId, registrationId },
-          foundRegistration: registrationCheck,
-          mismatch: {
-            eventId: registrationCheck.event_id !== eventId,
-            userId: registrationCheck.user_id !== userId
-          }
+          foundById: debugReg ? {
+            id: debugReg.id,
+            eventId: debugReg.event_id,
+            userId: debugReg.user_id,
+            attended: debugReg.attended
+          } : null,
+          mismatch: debugReg ? {
+            eventId: debugReg.event_id !== eventId,
+            userId: debugReg.user_id !== userId
+          } : null,
+          error: regError?.message,
+          usingServiceRole: !!supabaseAdmin
         }
       }, { status: 404 })
     }
 
-    // Mark as attended
-    const { error: updateError } = await supabase
+    // Mark as attended using admin client
+    const { error: updateError } = await dbClient
       .from('registrations')
       .update({ attended: true })
       .eq('id', registrationId)
