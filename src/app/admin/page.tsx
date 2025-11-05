@@ -12,9 +12,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge'
 import { supabase } from '@/lib/supabase'
 import { getCurrentUser, getUserProfile } from '@/lib/auth'
-import { Plus, Edit, Trash2, QrCode, BarChart3, Send } from 'lucide-react'
+import { Plus, Edit, Trash2, QrCode, BarChart3, Send, Image as ImageIcon } from 'lucide-react'
 import Link from 'next/link'
 import { AnalyticsCharts } from '@/components/analytics-charts'
+import { PosterUpload } from '@/components/admin/poster-upload'
+import { BulkNotificationPanel } from '@/components/admin/bulk-notification'
 
 interface Event {
   id: string
@@ -24,6 +26,8 @@ interface Event {
   time: string
   location: string
   max_participants: number
+  poster_url: string | null
+  poster_path: string | null
   created_at: string
 }
 
@@ -47,6 +51,7 @@ export default function AdminPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isAnalyticsDialogOpen, setIsAnalyticsDialogOpen] = useState(false)
+  const [isPosterDialogOpen, setIsPosterDialogOpen] = useState(false)
   const [showBulkNotifications, setShowBulkNotifications] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [profile, setProfile] = useState<any>(null)
@@ -264,6 +269,25 @@ export default function AdminPage() {
     setIsAnalyticsDialogOpen(true)
   }
 
+  const openPosterDialog = (event: Event) => {
+    setSelectedEvent(event)
+    setIsPosterDialogOpen(true)
+  }
+
+  const handlePosterUpdate = (posterUrl: string | null) => {
+    if (selectedEvent) {
+      // Update the event in the local state
+      setEvents(prev => prev.map(event => 
+        event.id === selectedEvent.id 
+          ? { ...event, poster_url: posterUrl }
+          : event
+      ))
+      
+      // Update selected event
+      setSelectedEvent(prev => prev ? { ...prev, poster_url: posterUrl } : null)
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -385,6 +409,13 @@ export default function AdminPage() {
           </div>
         </div>
 
+        {/* Bulk Notifications Panel */}
+        {showBulkNotifications && (
+          <div className="mb-6">
+            <BulkNotificationPanel />
+          </div>
+        )}
+
         <div className="grid gap-6">
           {events.map((event) => (
             <Card key={event.id}>
@@ -395,6 +426,14 @@ export default function AdminPage() {
                     <CardDescription>{event.description}</CardDescription>
                   </div>
                   <div className="flex space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openPosterDialog(event)}
+                      title="Manage Poster"
+                    >
+                      <ImageIcon className="w-4 h-4" />
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
@@ -572,6 +611,25 @@ export default function AdminPage() {
                 </Table>
               </div>
             </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Poster Management Dialog */}
+        <Dialog open={isPosterDialogOpen} onOpenChange={setIsPosterDialogOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Manage Event Poster</DialogTitle>
+              <DialogDescription>
+                Upload, update, or delete the poster for {selectedEvent?.title}
+              </DialogDescription>
+            </DialogHeader>
+            {selectedEvent && (
+              <PosterUpload
+                eventId={selectedEvent.id}
+                currentPosterUrl={selectedEvent.poster_url}
+                onPosterUpdate={handlePosterUpdate}
+              />
+            )}
           </DialogContent>
         </Dialog>
       </div>
