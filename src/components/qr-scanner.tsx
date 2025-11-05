@@ -587,19 +587,10 @@ export function QRScanner() {
           )}
         </div>
 
-        {/* Manual Input Section */}
-        <div className="space-y-2">
-          <Label htmlFor="qr-data">Manual QR Code Input</Label>
-          <Input
-            id="qr-data"
-            placeholder="Paste QR code data here"
-            value={qrData}
-            onChange={(e) => setQrData(e.target.value)}
-          />
-        </div>
 
-        <div className="flex space-x-2">
-          {cameraActive ? (
+
+        {cameraActive && (
+          <div className="flex space-x-2">
             <Button 
               onClick={async () => {
                 if (scannerRef.current && videoRef.current) {
@@ -662,16 +653,12 @@ export function QRScanner() {
               <Scan className="w-4 h-4 mr-2" />
               {loading ? 'Scanning...' : 'Scan QR Code'}
             </Button>
-          ) : (
-            <Button onClick={() => handleScan()} disabled={loading || !qrData.trim()} className="flex-1">
-              {loading ? 'Processing...' : 'Process QR Code'}
+            <Button variant="outline" onClick={resetScanner}>
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Reset
             </Button>
-          )}
-          <Button variant="outline" onClick={resetScanner}>
-            <RotateCcw className="w-4 h-4 mr-2" />
-            Reset
-          </Button>
-        </div>
+          </div>
+        )}
 
         {scanResult && (
           <div className="mt-4 p-4 rounded-lg border">
@@ -707,7 +694,7 @@ export function QRScanner() {
         )}
 
         <div className="text-sm text-gray-600 mt-4">
-          <p><strong>How to use:</strong> Start the camera and click &quot;Scan QR Code&quot; when pointing at a QR code, or paste QR data manually above.</p>
+          <p><strong>How to use:</strong> Start the camera and click &quot;Scan QR Code&quot; when pointing at a QR code.</p>
         </div>
       </CardContent>
       
