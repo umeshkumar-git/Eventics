@@ -28,8 +28,8 @@ export async function POST(request: NextRequest) {
         event_id, 
         user_id, 
         attended,
-        events (id, title),
-        profiles (id, full_name, email)
+        events!inner (id, title),
+        profiles!inner (id, full_name, email)
       `)
 
     // Find exact match
@@ -54,22 +54,22 @@ export async function POST(request: NextRequest) {
           eventId: exactMatch.event_id,
           userId: exactMatch.user_id,
           attended: exactMatch.attended,
-          eventTitle: exactMatch.events?.title,
-          userName: exactMatch.profiles?.full_name
+          eventTitle: (exactMatch.events as any)?.title,
+          userName: (exactMatch.profiles as any)?.full_name
         } : null,
         byId: idMatch ? {
           id: idMatch.id,
           eventId: idMatch.event_id,
           userId: idMatch.user_id,
-          eventTitle: idMatch.events?.title,
-          userName: idMatch.profiles?.full_name
+          eventTitle: (idMatch.events as any)?.title,
+          userName: (idMatch.profiles as any)?.full_name
         } : null,
         byEventAndUser: eventUserMatch ? {
           id: eventUserMatch.id,
           eventId: eventUserMatch.event_id,
           userId: eventUserMatch.user_id,
-          eventTitle: eventUserMatch.events?.title,
-          userName: eventUserMatch.profiles?.full_name
+          eventTitle: (eventUserMatch.events as any)?.title,
+          userName: (eventUserMatch.profiles as any)?.full_name
         } : null
       },
       allRegistrations: allRegistrations?.map(r => ({
@@ -77,8 +77,8 @@ export async function POST(request: NextRequest) {
         eventId: r.event_id,
         userId: r.user_id,
         attended: r.attended,
-        eventTitle: r.events?.title,
-        userName: r.profiles?.full_name
+        eventTitle: (r.events as any)?.title,
+        userName: (r.profiles as any)?.full_name
       })) || []
     })
   } catch (error) {
