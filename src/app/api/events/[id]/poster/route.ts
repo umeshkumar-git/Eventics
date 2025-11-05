@@ -5,7 +5,7 @@ import { getCurrentUser } from '@/lib/auth'
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Check authentication and admin role
@@ -25,7 +25,7 @@ export async function POST(
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
     }
 
-    const eventId = params.id
+    const { id: eventId } = await params
     const formData = await request.formData()
     const file = formData.get('poster') as File
 
@@ -86,7 +86,7 @@ export async function POST(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Check authentication and admin role
@@ -106,7 +106,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
     }
 
-    const eventId = params.id
+    const { id: eventId } = await params
 
     // Get event with poster info
     const { data: event, error: eventError } = await supabase

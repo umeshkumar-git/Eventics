@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Upload, X, Image as ImageIcon, Trash2 } from 'lucide-react'
+import { Upload, Image as ImageIcon, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 
 interface PosterUploadProps {

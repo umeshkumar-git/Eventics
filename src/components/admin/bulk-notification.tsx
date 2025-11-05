@@ -48,7 +48,7 @@ export function BulkNotificationPanel() {
       } else {
         setResult({ success: false, message: data.error || 'Failed to send notification' })
       }
-    } catch (error) {
+    } catch {
       setResult({ success: false, message: 'Network error occurred' })
     } finally {
       setSending(false)
