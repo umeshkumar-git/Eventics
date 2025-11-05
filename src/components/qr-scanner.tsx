@@ -150,13 +150,12 @@ export function QRScanner() {
             const reader = new BrowserMultiFormatReader()
             scannerRef.current = reader
             
-            // Configure scanner with better settings
-            reader.timeBetweenDecodingAttempts = 100 // Scan every 100ms for better responsiveness
+            // Scanner is ready to use (no additional configuration needed)
             
             console.log('Starting continuous QR scanning...')
             
             // Start continuous scanning
-            const controls = await reader.decodeFromVideoDevice(
+            await reader.decodeFromVideoDevice(
               undefined, // Use default camera
               videoRef.current!,
               (result, err) => {
