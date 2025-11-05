@@ -142,79 +142,106 @@ export function QRScanner() {
         setCameraLoading(false)
         showNotification('success', 'Camera ready! Point at QR code to scan')
         
-        // Wait a bit for video to start, then initialize scanner
-        setTimeout(async () => {
+        // Wait for video to be ready, then initialize scanner
+        const initializeScanner = async () => {
           try {
             console.log('Initializing QR scanner...')
             const { BrowserMultiFormatReader } = await import('@zxing/browser')
-            scannerRef.current = new BrowserMultiFormatReader()
+            const reader = new BrowserMultiFormatReader()
+            scannerRef.current = reader
+            
+            // Configure scanner with better settings
+            reader.timeBetweenDecodingAttempts = 100 // Scan every 100ms for better responsiveness
             
             console.log('Starting continuous QR scanning...')
             
-            // Start continuous scanning with better error handling
-            try {
-              await scannerRef.current.decodeFromVideoDevice(
-                undefined,
-                videoRef.current,
-                (result: any, err: any) => {
-                  if (result && !isProcessing && cameraActive) {
-                    const qrText = result.getText()
-                    console.log('QR Code detected:', qrText)
-                    
-                    // Prevent duplicate scans of the same QR code within 3 seconds
-                    if (lastScannedRef.current === qrText) {
-                      console.log('Duplicate QR code detected, ignoring...')
-                      return
-                    }
-                    
-                    // Immediately set processing to block further scans
-                    setIsProcessing(true)
-                    setCameraActive(false) // Immediately disable camera state
-                    
-                    // Clear any existing timeout
-                    if (scanTimeoutRef.current) {
-                      clearTimeout(scanTimeoutRef.current)
-                    }
-                    
-                    // Remember this QR code and set UI state
-                    lastScannedRef.current = qrText
-                    setQrData(qrText)
-                    setScanAnimation(true)
-                    
-                    // Reset animation after 500ms
-                    setTimeout(() => setScanAnimation(false), 500)
-                    
-                    showNotification('success', 'QR Code detected! Processing...')
-                    
-                    // Stop camera in next tick to ensure state is updated first
-                    setTimeout(() => {
-                      stopCamera()
-                      // Process the QR code after camera is stopped
-                      handleScan(qrText)
-                    }, 100)
-                    
-                    // Clear the last scanned QR after 3 seconds to allow rescanning if needed
-                    scanTimeoutRef.current = setTimeout(() => {
-                      lastScannedRef.current = null
-                    }, 3000)
+            // Start continuous scanning
+            const controls = await reader.decodeFromVideoDevice(
+              undefined, // Use default camera
+              videoRef.current!,
+              (result, err) => {
+                // Only process if we have a result and we're not already processing
+                if (result && !isProcessing && cameraActive && scannerRef.current) {
+                  const qrText = result.getText()
+                  console.log('QR Code detected automatically:', qrText)
+                  
+                  // Prevent duplicate scans
+                  if (lastScannedRef.current === qrText) {
+                    console.log('Duplicate QR code detected, ignoring...')
+                    return
                   }
-                  // Note: err parameter contains scanning errors which are normal during continuous scanning
-                  // We only log them for debugging, not as actual errors
-                  if (err && err.name !== 'NotFoundException') {
-                    console.log('Scanner info:', err.name, err.message)
-                  }
+                  
+                  // Process the QR code immediately
+                  processDetectedQR(qrText)
                 }
-              )
-              console.log('QR scanner initialized and running')
-            } catch (decodeError) {
-              console.error('Decode error:', decodeError)
-              setCameraError('Failed to start QR scanning: ' + (decodeError instanceof Error ? decodeError.message : 'Unknown error'))
-            }
-          } catch (scannerError) {
-            console.error('Scanner initialization error:', scannerError)
-            setCameraError('Failed to initialize QR scanner: ' + (scannerError instanceof Error ? scannerError.message : 'Unknown error'))
+                
+                // Log scanning errors for debugging (normal during continuous scanning)
+                if (err && err.name !== 'NotFoundException' && err.name !== 'ChecksumException') {
+                  console.log('Scanner debug:', err.name)
+                }
+              }
+            )
+            
+            console.log('QR scanner initialized and running automatically')
+            
+          } catch (error) {
+            console.error('Scanner initialization error:', error)
+            setCameraError('Failed to initialize QR scanner: ' + (error instanceof Error ? error.message : 'Unknown error'))
           }
-        }, 2000)
+        }
+        
+        // Helper function to process detected QR codes
+        const processDetectedQR = (qrText: string) => {
+          console.log('Processing detected QR:', qrText)
+          
+          // Set processing state immediately
+          setIsProcessing(true)
+          
+          // Clear any existing timeout
+          if (scanTimeoutRef.current) {
+            clearTimeout(scanTimeoutRef.current)
+          }
+          
+          // Remember this QR code and set UI state
+          lastScannedRef.current = qrText
+          setQrData(qrText)
+          setScanAnimation(true)
+          
+          // Reset animation after 500ms
+          setTimeout(() => setScanAnimation(false), 500)
+          
+          showNotification('success', 'QR Code detected! Processing...')
+          
+          // Stop camera and process QR code
+          setTimeout(() => {
+            stopCamera()
+            handleScan(qrText)
+          }, 100)
+          
+          // Clear the last scanned QR after 3 seconds to allow rescanning
+          scanTimeoutRef.current = setTimeout(() => {
+            lastScannedRef.current = null
+          }, 3000)
+        }
+        
+        // Wait for video to be ready before initializing scanner
+        if (videoRef.current) {
+          const video = videoRef.current
+          
+          const onVideoReady = () => {
+            console.log('Video ready, initializing scanner...')
+            setTimeout(initializeScanner, 500) // Small delay to ensure video is fully ready
+          }
+          
+          if (video.readyState >= 2) {
+            // Video is already ready
+            onVideoReady()
+          } else {
+            // Wait for video to be ready
+            video.addEventListener('loadeddata', onVideoReady, { once: true })
+            video.addEventListener('canplay', onVideoReady, { once: true })
+          }
+        }
       }
     } catch (error) {
       console.error('Camera error:', error)
@@ -230,7 +257,10 @@ export function QRScanner() {
     // Stop QR scanner first
     if (scannerRef.current) {
       try {
-        // ZXing scanner doesn't have reset(), just set to null
+        // Try to stop the scanner if it has a stop method
+        if (typeof scannerRef.current.reset === 'function') {
+          scannerRef.current.reset()
+        }
         console.log('QR scanner stopped')
       } catch (resetError) {
         console.log('Scanner stop error (might be normal):', resetError)
@@ -684,6 +714,26 @@ export function QRScanner() {
         <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
           <Label className="text-xs font-medium">Debug & Testing</Label>
           <div className="flex flex-wrap gap-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => {
+                console.log('Scanner debug info:', {
+                  scannerExists: !!scannerRef.current,
+                  videoExists: !!videoRef.current,
+                  cameraActive,
+                  scanning,
+                  isProcessing,
+                  videoReadyState: videoRef.current?.readyState,
+                  videoSrcObject: !!videoRef.current?.srcObject,
+                  streamActive: streamRef.current?.active,
+                  lastScanned: lastScannedRef.current
+                })
+                showNotification('success', 'Scanner debug info logged to console')
+              }}
+            >
+              Scanner Debug
+            </Button>
             <Button 
               variant="outline" 
               size="sm" 
