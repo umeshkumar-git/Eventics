@@ -33,6 +33,7 @@ interface UserProfile {
   id: string
   full_name: string
   email: string
+  role: 'admin' | 'user'
 }
 
 export default function Dashboard() {
@@ -142,7 +143,13 @@ export default function Dashboard() {
   }, [])
 
   const handleRegister = async (eventId: string) => {
-    if (!user) return
+    if (!user || !userProfile) return
+
+    // Check if user is admin - admins cannot register for events
+    if (userProfile.role === 'admin') {
+      alert('Admins cannot register for events. Only regular users can register.')
+      return
+    }
 
     try {
       // Check if already registered
@@ -247,7 +254,12 @@ export default function Dashboard() {
                   </div>
 
                   <div className="mt-6">
-                    {registered ? (
+                    {userProfile?.role === 'admin' ? (
+                      <div className="text-center p-4 bg-blue-50 rounded-lg">
+                        <p className="text-sm text-blue-600 font-medium">Admin View</p>
+                        <p className="text-xs text-blue-500 mt-1">Admins manage events but cannot register as participants</p>
+                      </div>
+                    ) : registered ? (
                       <div className="space-y-3">
                         <Button disabled className="w-full">
                           Already Registered
