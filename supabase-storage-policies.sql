@@ -1,83 +1,48 @@
--- Supabase Storage Policies for Event Posters
--- Run these commands in your Supabase SQL Editor
+-- SUPABASE STORAGE SETUP GUIDE
+-- Since you can't run SQL directly, follow these steps in the Supabase Dashboard:
 
--- First, make sure the bucket exists and is public
-INSERT INTO storage.buckets (id, name, public) 
-VALUES ('event-posters', 'event-posters', true)
-ON CONFLICT (id) DO UPDATE SET public = true;
+-- STEP 1: Create Storage Bucket
+-- 1. Go to Supabase Dashboard > Storage
+-- 2. Click "New bucket"
+-- 3. Name: "event-posters"
+-- 4. Check "Public bucket" (allows public read access)
+-- 5. Click "Create bucket"
 
--- Enable RLS on storage.objects if not already enabled
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- STEP 2: Set up Storage Policies
+-- 1. Go to Storage > event-posters bucket
+-- 2. Click "Policies" tab
+-- 3. Click "New policy"
+-- 4. Use the policy templates below:
 
--- Policy 1: Allow authenticated users to upload poster files
-CREATE POLICY "Allow authenticated users to upload posters" ON storage.objects
-FOR INSERT WITH CHECK (
-  bucket_id = 'event-posters' 
-  AND auth.role() = 'authenticated'
-  AND (storage.foldername(name))[1] = 'posters'
-);
+-- POLICY 1: Allow INSERT (Upload)
+-- Policy name: "Allow authenticated users to upload posters"
+-- Operation: INSERT
+-- Target roles: authenticated
+-- USING expression: bucket_id = 'event-posters'
+-- WITH CHECK expression: bucket_id = 'event-posters' AND (storage.foldername(name))[1] = 'posters'
 
--- Policy 2: Allow public read access to poster files
-CREATE POLICY "Allow public read access to posters" ON storage.objects
-FOR SELECT USING (
-  bucket_id = 'event-posters'
-  AND (storage.foldername(name))[1] = 'posters'
-);
+-- POLICY 2: Allow SELECT (Read)  
+-- Policy name: "Allow public read access to posters"
+-- Operation: SELECT
+-- Target roles: public, authenticated
+-- USING expression: bucket_id = 'event-posters'
 
--- Policy 3: Allow authenticated users to update their uploaded posters
-CREATE POLICY "Allow authenticated users to update posters" ON storage.objects
-FOR UPDATE USING (
-  bucket_id = 'event-posters' 
-  AND auth.role() = 'authenticated'
-  AND (storage.foldername(name))[1] = 'posters'
-);
+-- POLICY 3: Allow UPDATE
+-- Policy name: "Allow authenticated users to update posters"
+-- Operation: UPDATE
+-- Target roles: authenticated  
+-- USING expression: bucket_id = 'event-posters' AND (storage.foldername(name))[1] = 'posters'
 
--- Policy 4: Allow authenticated users to delete posters
-CREATE POLICY "Allow authenticated users to delete posters" ON storage.objects
-FOR DELETE USING (
-  bucket_id = 'event-posters' 
-  AND auth.role() = 'authenticated'
-  AND (storage.foldername(name))[1] = 'posters'
-);
+-- POLICY 4: Allow DELETE
+-- Policy name: "Allow authenticated users to delete posters"
+-- Operation: DELETE
+-- Target roles: authenticated
+-- USING expression: bucket_id = 'event-posters' AND (storage.foldername(name))[1] = 'posters'
 
--- Alternative: If you want to restrict to admin users only, replace the above policies with:
-/*
--- Admin-only upload policy
-CREATE POLICY "Allow admin users to upload posters" ON storage.objects
-FOR INSERT WITH CHECK (
-  bucket_id = 'event-posters' 
-  AND auth.role() = 'authenticated'
-  AND (storage.foldername(name))[1] = 'posters'
-  AND EXISTS (
-    SELECT 1 FROM profiles 
-    WHERE profiles.id = auth.uid() 
-    AND profiles.role = 'admin'
-  )
-);
+-- ALTERNATIVE: Admin-only policies (more restrictive)
+-- For admin-only access, use this USING expression instead:
+-- bucket_id = 'event-posters' AND EXISTS (SELECT 1 FROM profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin')
 
--- Admin-only update policy  
-CREATE POLICY "Allow admin users to update posters" ON storage.objects
-FOR UPDATE USING (
-  bucket_id = 'event-posters' 
-  AND auth.role() = 'authenticated'
-  AND (storage.foldername(name))[1] = 'posters'
-  AND EXISTS (
-    SELECT 1 FROM profiles 
-    WHERE profiles.id = auth.uid() 
-    AND profiles.role = 'admin'
-  )
-);
-
--- Admin-only delete policy
-CREATE POLICY "Allow admin users to delete posters" ON storage.objects
-FOR DELETE USING (
-  bucket_id = 'event-posters' 
-  AND auth.role() = 'authenticated'
-  AND (storage.foldername(name))[1] = 'posters'
-  AND EXISTS (
-    SELECT 1 FROM profiles 
-    WHERE profiles.id = auth.uid() 
-    AND profiles.role = 'admin'
-  )
-);
-*/
+-- QUICK TEST: Disable RLS temporarily (NOT RECOMMENDED for production)
+-- If you want to test without policies, you can disable RLS:
+-- Go to SQL Editor and run: ALTER TABLE storage.objects DISABLE ROW LEVEL SECURITY;
