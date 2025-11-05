@@ -215,32 +215,59 @@ export default function TestAuthPage() {
         return
       }
       
-      // Create a dummy form data (without actual file)
-      const formData = new FormData()
-      formData.append('test', 'true')
+      // Create a test image file (1x1 pixel PNG)
+      const canvas = document.createElement('canvas')
+      canvas.width = 1
+      canvas.height = 1
+      const ctx = canvas.getContext('2d')
+      ctx!.fillStyle = '#FF0000'
+      ctx!.fillRect(0, 0, 1, 1)
       
-      // Test the poster endpoint (this will fail because no file, but should show auth status)
-      const response = await fetch('/api/events/test-id/poster', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`
-        },
-        body: formData
-      })
-      
-      const data = await response.json()
-      setResult({ 
-        status: response.status,
-        data,
-        message: 'Poster endpoint test (expected to fail due to no file, but should show auth status)'
-      })
+      // Convert canvas to blob
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          setResult({ error: 'Failed to create test image' })
+          setLoading(false)
+          return
+        }
+        
+        const testFile = new File([blob], 'test-poster.png', { type: 'image/png' })
+        const formData = new FormData()
+        formData.append('poster', testFile)
+        formData.append('eventId', 'test-event-123')
+        
+        try {
+          // Test the debug poster endpoint
+          const response = await fetch('/api/debug-poster', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${session.access_token}`
+            },
+            body: formData
+          })
+          
+          const data = await response.json()
+          setResult({ 
+            status: response.status,
+            data,
+            message: 'Poster debug test with generated image'
+          })
+          
+        } catch (error) {
+          setResult({ 
+            error: 'Poster debug test failed', 
+            details: error instanceof Error ? error.message : 'Unknown error' 
+          })
+        } finally {
+          setLoading(false)
+        }
+      }, 'image/png')
       
     } catch (error) {
       setResult({ 
         error: 'Poster test failed', 
         details: error instanceof Error ? error.message : 'Unknown error' 
       })
-    } finally {
       setLoading(false)
     }
   }
@@ -278,7 +305,7 @@ export default function TestAuthPage() {
                 Test Admin Cookie Auth
               </Button>
               <Button onClick={testPosterUpload} disabled={loading}>
-                Test Poster Endpoint
+                Debug Poster Upload
               </Button>
             </div>
             
