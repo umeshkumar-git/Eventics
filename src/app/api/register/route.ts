@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { generateQRCode, createRegistrationData } from '@/lib/qr-generator'
-import { sendRegistrationEmail } from '@/lib/email'
-// import { NotificationTriggers } from '@/lib/notification-triggers'
 
 // Force Node.js runtime for nodemailer compatibility
 export const runtime = 'nodejs'
@@ -64,22 +62,10 @@ export async function POST(request: NextRequest) {
       .eq('id', event_id)
       .single()
 
-    // Send registration email
-    try {
-      await sendRegistrationEmail(user_email, event_title, qrCode, {
-        date: eventData?.date ? new Date(eventData.date).toLocaleDateString() : 'TBD',
-        time: eventData?.time || 'TBD',
-        location: eventData?.location || 'TBD'
-      })
-    } catch (emailError) {
-      console.error('Error sending registration email:', emailError)
-      // Don't fail the registration if email fails
-    }
-
-    // Send notification
+    // Send notification (includes email)
     try {
       const { NotificationTriggers } = await import('@/lib/notification-triggers')
-      await NotificationTriggers.onRegistrationConfirmed(user_id, event_title, event_id)
+      await NotificationTriggers.onRegistrationConfirmed(user_id, event_title, event_id, qrCode)
     } catch (notificationError) {
       console.error('Error sending registration notification:', notificationError)
       // Don't fail the registration if notification fails

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabase, supabaseAdmin } from '@/lib/supabase'
 
 export async function GET() {
   try {
@@ -19,10 +19,19 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    if (!supabaseAdmin) {
+      console.error('Supabase admin client not configured')
+      return NextResponse.json(
+        { error: 'Server configuration error' },
+        { status: 500 }
+      )
+    }
+
     const body = await request.json()
     const { title, description, date, time, location, max_participants, created_by } = body
 
-    const { data, error } = await supabase
+    // Use admin client to bypass RLS for event creation
+    const { data, error } = await supabaseAdmin
       .from('events')
       .insert({
         title,
@@ -36,14 +45,24 @@ export async function POST(request: NextRequest) {
       .select()
       .single()
 
-    if (error) throw error
+    if (error) {
+      console.error('Error inserting event:', error)
+      throw error
+    }
 
     // Send notifications to all users about the new event
     try {
+      console.log('🔔 Attempting to send event creation notifications...')
+      console.log('Event ID:', data.id)
+      console.log('Event Title:', data.title)
+      console.log('Created By:', created_by)
+      
       const { NotificationTriggers } = await import('@/lib/notification-triggers')
       await NotificationTriggers.onEventCreated(data.id, data.title, created_by)
+      
+      console.log('✅ Event creation notification trigger completed')
     } catch (notificationError) {
-      console.error('Error sending event creation notifications:', notificationError)
+      console.error('❌ Error sending event creation notifications:', notificationError)
       // Don't fail the event creation if notifications fail
     }
 

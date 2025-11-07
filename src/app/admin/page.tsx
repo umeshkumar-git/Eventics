@@ -166,14 +166,22 @@ export default function AdminPage() {
     e.preventDefault()
     
     try {
-      const { error } = await supabase
-        .from('events')
-        .insert({
+      // Use the API route instead of direct database insert to trigger notifications
+      const response = await fetch('/api/events', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           ...formData,
           created_by: user.id
         })
+      })
 
-      if (error) throw error
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to create event')
+      }
 
       setIsCreateDialogOpen(false)
       setFormData({

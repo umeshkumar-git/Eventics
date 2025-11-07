@@ -1,274 +1,302 @@
 import nodemailer from 'nodemailer'
 
-// Validate email configuration
-const validateEmailConfig = () => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    throw new Error('Email configuration missing. Please set EMAIL_USER and EMAIL_PASS environment variables.')
-  }
-}
+// Email configuration
+const EMAIL_USER = process.env.GMAIL_USER
+const EMAIL_PASS = process.env.GMAIL_APP_PASSWORD
 
-const createTransporter = () => {
-  validateEmailConfig()
-  
-  return nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
-  })
-}
+// Create reusable transporter
+let transporter: nodemailer.Transporter | null = null
 
-const getEmailTemplate = (type: 'registration' | 'certificate' | 'verification') => {
-  console.log('Generating email template for type:', type)
-  const baseStyles = `
-    <style>
-      .email-container {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        max-width: 600px;
-        margin: 0 auto;
-        background-color: #ffffff;
-        border-radius: 8px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        overflow: hidden;
-      }
-      .email-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 30px 20px;
-        text-align: center;
-      }
-      .email-body {
-        padding: 30px 20px;
-        line-height: 1.6;
-        color: #333333;
-      }
-      .email-footer {
-        background-color: #f8f9fa;
-        padding: 20px;
-        text-align: center;
-        color: #6c757d;
-        font-size: 14px;
-      }
-      .qr-container {
-        text-align: center;
-        margin: 30px 0;
-        padding: 20px;
-        background-color: #f8f9fa;
-        border-radius: 8px;
-      }
-      .button {
-        display: inline-block;
-        padding: 12px 24px;
-        background-color: #667eea;
-        color: white;
-        text-decoration: none;
-        border-radius: 6px;
-        font-weight: bold;
-        margin: 20px 0;
-      }
-      .highlight {
-        background-color: #fff3cd;
-        padding: 15px;
-        border-left: 4px solid #ffc107;
-        margin: 20px 0;
-        border-radius: 4px;
-      }
-    </style>
-  `
-
-  return {
-    registration: `
-      ${baseStyles}
-      <div class="email-container">
-        <div class="email-header">
-          <h1 style="margin: 0; font-size: 28px;">🎉 Registration Confirmed!</h1>
-        </div>
-        <div class="email-body">
-          <h2 style="color: #667eea;">Welcome to {{eventTitle}}</h2>
-          <p>Great news! Your registration has been confirmed. We're excited to have you join us.</p>
-          
-          <div class="highlight">
-            <strong>Important:</strong> Please save the QR code below and bring it to the event for quick check-in.
-          </div>
-
-          <div class="qr-container">
-            <h3 style="margin-top: 0;">Your Event QR Code</h3>
-            <img src="{{qrCode}}" alt="Event QR Code" style="max-width: 250px; border: 2px solid #dee2e6; border-radius: 8px;" />
-            <p style="margin-bottom: 0; font-size: 14px; color: #6c757d;">Present this code at the event entrance</p>
-          </div>
-
-          <h3>Event Details:</h3>
-          <ul style="background-color: #f8f9fa; padding: 20px; border-radius: 6px;">
-            <li><strong>Event:</strong> {{eventTitle}}</li>
-            <li><strong>Date:</strong> {{eventDate}}</li>
-            <li><strong>Time:</strong> {{eventTime}}</li>
-            <li><strong>Location:</strong> {{eventLocation}}</li>
-          </ul>
-
-          <p>If you have any questions, please don't hesitate to contact us.</p>
-        </div>
-        <div class="email-footer">
-          <p>This email was sent by Eventics Event Management System</p>
-          <p>© 2024 Eventics. All rights reserved.</p>
-        </div>
-      </div>
-    `,
-    certificate: `
-      ${baseStyles}
-      <div class="email-container">
-        <div class="email-header">
-          <h1 style="margin: 0; font-size: 28px;">🏆 Congratulations!</h1>
-        </div>
-        <div class="email-body">
-          <h2 style="color: #667eea;">Certificate of Completion</h2>
-          <p>Congratulations on successfully completing <strong>{{eventTitle}}</strong>!</p>
-          
-          <div class="highlight">
-            <strong>Achievement Unlocked:</strong> You have earned your certificate of completion.
-          </div>
-
-          <p>Your certificate is attached to this email as a PDF document. You can:</p>
-          <ul>
-            <li>Download and save it to your device</li>
-            <li>Print it for your records</li>
-            <li>Share it on professional networks</li>
-          </ul>
-
-          <p>Thank you for your participation and engagement throughout the event. We hope you found it valuable and informative.</p>
-          
-          <p>We look forward to seeing you at future events!</p>
-        </div>
-        <div class="email-footer">
-          <p>This email was sent by Eventics Event Management System</p>
-          <p>© 2024 Eventics. All rights reserved.</p>
-        </div>
-      </div>
-    `,
-    verification: `
-      ${baseStyles}
-      <div class="email-container">
-        <div class="email-header">
-          <h1 style="margin: 0; font-size: 28px;">✉️ Verify Your Email</h1>
-        </div>
-        <div class="email-body">
-          <h2 style="color: #667eea;">Welcome to Eventics!</h2>
-          <p>Thank you for signing up. To complete your registration, please verify your email address.</p>
-          
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="{{verificationLink}}" class="button">Verify Email Address</a>
-          </div>
-
-          <p>If the button doesn't work, you can copy and paste this link into your browser:</p>
-          <p style="word-break: break-all; background-color: #f8f9fa; padding: 10px; border-radius: 4px; font-family: monospace;">{{verificationLink}}</p>
-
-          <div class="highlight">
-            <strong>Security Note:</strong> This link will expire in 24 hours for your security.
-          </div>
-
-          <p>If you didn't create an account with us, please ignore this email.</p>
-        </div>
-        <div class="email-footer">
-          <p>This email was sent by Eventics Event Management System</p>
-          <p>© 2024 Eventics. All rights reserved.</p>
-        </div>
-      </div>
-    `
-  }
-}
-
-export async function sendRegistrationEmail(
-  to: string,
-  eventTitle: string,
-  qrCode: string,
-  eventDetails?: {
-    date: string
-    time: string
-    location: string
-  }
-) {
-  try {
-    const transporter = createTransporter()
-    const template = getEmailTemplate('registration')
-
-    const html = template.registration
-      .replace(/{{eventTitle}}/g, eventTitle)
-      .replace(/{{qrCode}}/g, qrCode)
-      .replace(/{{eventDate}}/g, eventDetails?.date || 'TBD')
-      .replace(/{{eventTime}}/g, eventDetails?.time || 'TBD')
-      .replace(/{{eventLocation}}/g, eventDetails?.location || 'TBD')
-
-    const mailOptions = {
-      from: `"Eventics" <${process.env.EMAIL_USER}>`,
-      to,
-      subject: `🎉 Registration Confirmed: ${eventTitle}`,
-      html,
+function getTransporter() {
+  if (!transporter) {
+    if (!EMAIL_USER || !EMAIL_PASS) {
+      console.error('❌ Email credentials not configured')
+      return null
     }
 
-    await transporter.sendMail(mailOptions)
-    console.log(`Registration email sent successfully to ${to}`)
-  } catch (error) {
-    console.error('Error sending registration email:', error)
-    throw error
+    transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: EMAIL_USER,
+        pass: EMAIL_PASS,
+      },
+    })
+  }
+  return transporter
+}
+
+export interface EmailOptions {
+  to: string
+  subject: string
+  html: string
+  text?: string
+}
+
+export class EmailService {
+  static async sendEmail(options: EmailOptions): Promise<boolean> {
+    try {
+      const transport = getTransporter()
+      if (!transport) {
+        console.error('❌ Email transporter not available')
+        return false
+      }
+
+      const mailOptions = {
+        from: `Eventics <${EMAIL_USER}>`,
+        to: options.to,
+        subject: options.subject,
+        html: options.html,
+        text: options.text || options.html.replace(/<[^>]*>/g, ''), // Strip HTML for text version
+      }
+
+      await transport.sendMail(mailOptions)
+      console.log(`✅ Email sent to ${options.to}`)
+      return true
+    } catch (error) {
+      console.error('❌ Error sending email:', error)
+      return false
+    }
+  }
+
+  static async sendBulkEmails(emails: EmailOptions[]): Promise<number> {
+    let successCount = 0
+    
+    // Send emails in batches to avoid rate limits
+    const batchSize = 10
+    for (let i = 0; i < emails.length; i += batchSize) {
+      const batch = emails.slice(i, i + batchSize)
+      const results = await Promise.allSettled(
+        batch.map(email => this.sendEmail(email))
+      )
+      
+      successCount += results.filter(r => r.status === 'fulfilled' && r.value).length
+      
+      // Wait a bit between batches to avoid rate limiting
+      if (i + batchSize < emails.length) {
+        await new Promise(resolve => setTimeout(resolve, 1000))
+      }
+    }
+    
+    console.log(`✅ Sent ${successCount}/${emails.length} emails successfully`)
+    return successCount
   }
 }
 
-export async function sendCertificateEmail(
-  to: string,
-  eventTitle: string,
-  certificateBuffer: Buffer
-) {
-  try {
-    const transporter = createTransporter()
-    const template = getEmailTemplate('certificate')
-
-    const html = template.certificate
-      .replace(/{{eventTitle}}/g, eventTitle)
-
-    const mailOptions = {
-      from: `"Eventics" <${process.env.EMAIL_USER}>`,
-      to,
-      subject: `🏆 Certificate: ${eventTitle}`,
-      html,
-      attachments: [
-        {
-          filename: `${eventTitle}-certificate.pdf`,
-          content: certificateBuffer,
-          contentType: 'application/pdf',
-        },
-      ],
+// Email Templates
+export class EmailTemplates {
+  static eventCreated(eventTitle: string, eventDate: string, eventTime: string, eventLocation: string) {
+    return {
+      subject: `🎉 New Event: ${eventTitle}`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #000; color: #fff; padding: 20px; text-align: center; }
+            .content { background: #f9f9f9; padding: 30px; border-radius: 8px; margin-top: 20px; }
+            .event-details { background: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; }
+            .detail-row { margin: 10px 0; }
+            .label { font-weight: bold; color: #666; }
+            .button { display: inline-block; background: #000; color: #fff; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin-top: 20px; }
+            .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>🎉 New Event Available!</h1>
+            </div>
+            <div class="content">
+              <h2>${eventTitle}</h2>
+              <p>A new event is now open for registration. Don't miss out!</p>
+              
+              <div class="event-details">
+                <div class="detail-row">
+                  <span class="label">📅 Date:</span> ${eventDate}
+                </div>
+                <div class="detail-row">
+                  <span class="label">🕐 Time:</span> ${eventTime}
+                </div>
+                <div class="detail-row">
+                  <span class="label">📍 Location:</span> ${eventLocation}
+                </div>
+              </div>
+              
+              <p>Register now to secure your spot!</p>
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">View Event & Register</a>
+            </div>
+            <div class="footer">
+              <p>You're receiving this email because you're registered on Eventics.</p>
+              <p>© ${new Date().getFullYear()} Eventics. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
     }
-
-    await transporter.sendMail(mailOptions)
-    console.log(`Certificate email sent successfully to ${to}`)
-  } catch (error) {
-    console.error('Error sending certificate email:', error)
-    throw error
   }
-}
 
-export async function sendVerificationEmail(
-  to: string,
-  verificationLink: string
-) {
-  try {
-    const transporter = createTransporter()
-    const template = getEmailTemplate('verification')
-
-    const html = template.verification
-      .replace(/{{verificationLink}}/g, verificationLink)
-
-    const mailOptions = {
-      from: `"Eventics" <${process.env.EMAIL_USER}>`,
-      to,
-      subject: '✉️ Verify Your Email - Eventics',
-      html,
+  static registrationConfirmed(userName: string, eventTitle: string, eventDate: string, eventTime: string, eventLocation: string, qrCode: string) {
+    return {
+      subject: `✅ Registration Confirmed: ${eventTitle}`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #000; color: #fff; padding: 20px; text-align: center; }
+            .content { background: #f9f9f9; padding: 30px; border-radius: 8px; margin-top: 20px; }
+            .event-details { background: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; }
+            .detail-row { margin: 10px 0; }
+            .label { font-weight: bold; color: #666; }
+            .qr-section { text-align: center; margin: 30px 0; padding: 20px; background: #fff; border-radius: 8px; }
+            .qr-code { max-width: 200px; margin: 20px auto; }
+            .button { display: inline-block; background: #000; color: #fff; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin-top: 20px; }
+            .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>✅ Registration Confirmed!</h1>
+            </div>
+            <div class="content">
+              <p>Hi ${userName},</p>
+              <p>You're all set for <strong>${eventTitle}</strong>!</p>
+              
+              <div class="event-details">
+                <div class="detail-row">
+                  <span class="label">📅 Date:</span> ${eventDate}
+                </div>
+                <div class="detail-row">
+                  <span class="label">🕐 Time:</span> ${eventTime}
+                </div>
+                <div class="detail-row">
+                  <span class="label">📍 Location:</span> ${eventLocation}
+                </div>
+              </div>
+              
+              <div class="qr-section">
+                <h3>Your QR Code</h3>
+                <p>Show this QR code at the event for attendance verification:</p>
+                <img src="${qrCode}" alt="QR Code" class="qr-code" />
+                <p style="color: #666; font-size: 14px;">Save this email or take a screenshot of your QR code</p>
+              </div>
+              
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">View My Events</a>
+            </div>
+            <div class="footer">
+              <p>See you at the event!</p>
+              <p>© ${new Date().getFullYear()} Eventics. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
     }
+  }
 
-    await transporter.sendMail(mailOptions)
-    console.log(`Verification email sent successfully to ${to}`)
-  } catch (error) {
-    console.error('Error sending verification email:', error)
-    throw error
+  static eventReminder(userName: string, eventTitle: string, eventDate: string, eventTime: string, eventLocation: string) {
+    return {
+      subject: `⏰ Reminder: ${eventTitle} is Tomorrow!`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #000; color: #fff; padding: 20px; text-align: center; }
+            .content { background: #f9f9f9; padding: 30px; border-radius: 8px; margin-top: 20px; }
+            .event-details { background: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; }
+            .detail-row { margin: 10px 0; }
+            .label { font-weight: bold; color: #666; }
+            .reminder-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; }
+            .button { display: inline-block; background: #000; color: #fff; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin-top: 20px; }
+            .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>⏰ Event Reminder</h1>
+            </div>
+            <div class="content">
+              <p>Hi ${userName},</p>
+              
+              <div class="reminder-box">
+                <strong>Don't forget!</strong> Your event is coming up soon.
+              </div>
+              
+              <h2>${eventTitle}</h2>
+              
+              <div class="event-details">
+                <div class="detail-row">
+                  <span class="label">📅 Date:</span> ${eventDate}
+                </div>
+                <div class="detail-row">
+                  <span class="label">🕐 Time:</span> ${eventTime}
+                </div>
+                <div class="detail-row">
+                  <span class="label">📍 Location:</span> ${eventLocation}
+                </div>
+              </div>
+              
+              <p><strong>Remember to bring your QR code for attendance verification!</strong></p>
+              
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">View QR Code</a>
+            </div>
+            <div class="footer">
+              <p>We look forward to seeing you!</p>
+              <p>© ${new Date().getFullYear()} Eventics. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    }
+  }
+
+  static bulkNotification(title: string, message: string) {
+    return {
+      subject: `📢 ${title}`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #000; color: #fff; padding: 20px; text-align: center; }
+            .content { background: #f9f9f9; padding: 30px; border-radius: 8px; margin-top: 20px; }
+            .message-box { background: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; }
+            .button { display: inline-block; background: #000; color: #fff; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin-top: 20px; }
+            .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>📢 ${title}</h1>
+            </div>
+            <div class="content">
+              <div class="message-box">
+                <p>${message.replace(/\n/g, '<br>')}</p>
+              </div>
+              
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">Go to Dashboard</a>
+            </div>
+            <div class="footer">
+              <p>© ${new Date().getFullYear()} Eventics. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    }
   }
 }
