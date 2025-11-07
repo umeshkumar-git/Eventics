@@ -306,9 +306,9 @@ export default function Dashboard() {
                       <Clock className="w-4 h-4 mr-2 text-gray-500" />
                       {event.time}
                     </div>
-                    <div className="flex items-center text-sm text-gray-400">
-                      <MapPin className="w-4 h-4 mr-2 text-gray-500" />
-                      {event.location}
+                    <div className="flex items-start text-sm text-gray-400">
+                      <MapPin className="w-4 h-4 mr-2 text-gray-500 flex-shrink-0 mt-0.5" />
+                      <span className="break-words">{event.location}</span>
                     </div>
                     <div className="flex items-center text-sm text-gray-400">
                       <Users className="w-4 h-4 mr-2 text-gray-500" />
@@ -406,7 +406,7 @@ export default function Dashboard() {
               <div className="space-y-6">
                 <div className="bg-zinc-900 p-4 rounded-lg border border-zinc-800">
                   <h3 className="font-semibold text-lg mb-3 text-white">Description</h3>
-                  <p className="text-gray-400 whitespace-pre-wrap leading-relaxed">{selectedEvent.description}</p>
+                  <p className="text-gray-400 whitespace-pre-wrap leading-relaxed break-words">{selectedEvent.description}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 p-4 bg-zinc-900 rounded-lg border border-zinc-800">
