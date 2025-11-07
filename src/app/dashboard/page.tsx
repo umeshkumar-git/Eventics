@@ -5,6 +5,7 @@ import { Navbar } from '@/components/layout/navbar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { supabase } from '@/lib/supabase'
 import { getCurrentUser } from '@/lib/auth'
 import { generateQRCode, createRegistrationData } from '@/lib/qr-generator'
@@ -44,6 +45,8 @@ export default function Dashboard() {
   const [user, setUser] = useState<any>(null)
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
+  const [isEventDialogOpen, setIsEventDialogOpen] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
@@ -223,8 +226,15 @@ export default function Dashboard() {
             const registered = isRegistered(event.id)
 
             return (
-              <Card key={event.id} className="hover:shadow-lg transition-shadow">
-                {event.poster_url ? (
+              <Card 
+                key={event.id} 
+                className="hover:shadow-lg transition-shadow cursor-pointer"
+                onClick={() => {
+                  setSelectedEvent(event)
+                  setIsEventDialogOpen(true)
+                }}
+              >
+                {event.poster_url && (
                   <div className="relative h-48 w-full overflow-hidden bg-gray-100">
                     <Image
                       src={event.poster_url}
@@ -237,14 +247,6 @@ export default function Dashboard() {
                         e.currentTarget.style.display = 'none'
                       }}
                     />
-                    {/* Debug: Show poster URL */}
-                    <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 truncate">
-                      {event.poster_url}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="h-48 w-full bg-gray-200 flex items-center justify-center text-gray-400">
-                    No poster
                   </div>
                 )}
                 <CardHeader>
@@ -256,7 +258,6 @@ export default function Dashboard() {
                       </Badge>
                     )}
                   </div>
-                  <CardDescription>{event.description}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
@@ -316,7 +317,10 @@ export default function Dashboard() {
                       </div>
                     ) : (
                       <Button 
-                        onClick={() => handleRegister(event.id)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleRegister(event.id)
+                        }}
                         className="w-full"
                       >
                         Register for Event
@@ -335,6 +339,108 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {/* Event Details Dialog */}
+      <Dialog open={isEventDialogOpen} onOpenChange={setIsEventDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          {selectedEvent && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-2xl">{selectedEvent.title}</DialogTitle>
+              </DialogHeader>
+              
+              {selectedEvent.poster_url && (
+                <div className="relative h-64 w-full overflow-hidden rounded-lg">
+                  <Image
+                    src={selectedEvent.poster_url}
+                    alt={`${selectedEvent.title} poster`}
+                    fill
+                    className="object-cover"
+                    unoptimized
+                  />
+                </div>
+              )}
+
+              <div className="space-y-4">
+                <div>
+                  <h3 className="font-semibold text-lg mb-2">Description</h3>
+                  <p className="text-gray-700 whitespace-pre-wrap">{selectedEvent.description}</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="flex items-center text-sm">
+                    <Calendar className="w-4 h-4 mr-2 text-gray-500" />
+                    <span>{new Date(selectedEvent.date).toLocaleDateString()}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <Clock className="w-4 h-4 mr-2 text-gray-500" />
+                    <span>{selectedEvent.time}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <MapPin className="w-4 h-4 mr-2 text-gray-500" />
+                    <span>{selectedEvent.location}</span>
+                  </div>
+                  <div className="flex items-center text-sm">
+                    <Users className="w-4 h-4 mr-2 text-gray-500" />
+                    <span>Max {selectedEvent.max_participants} participants</span>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t">
+                  {userProfile?.role === 'admin' ? (
+                    <div className="text-center p-4 bg-blue-50 rounded-lg">
+                      <p className="text-sm text-blue-600 font-medium">Admin View</p>
+                      <p className="text-xs text-blue-500 mt-1">Admins manage events but cannot register as participants</p>
+                    </div>
+                  ) : isRegistered(selectedEvent.id) ? (
+                    <div className="space-y-4">
+                      {getRegistration(selectedEvent.id)?.attended ? (
+                        <div className="space-y-4">
+                          <div className="text-center p-4 bg-green-50 rounded-lg">
+                            <Badge variant="default" className="mb-2">Attended</Badge>
+                            <p className="text-sm text-green-600">You have attended this event</p>
+                          </div>
+                          {getRegistration(selectedEvent.id) && (
+                            <CertificateDownload
+                              registrationId={getRegistration(selectedEvent.id)!.id}
+                              eventTitle={selectedEvent.title}
+                              eventDate={selectedEvent.date}
+                              participantName={userProfile?.full_name || ''}
+                              participantEmail={userProfile?.email || ''}
+                              attended={true}
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-center p-4 bg-blue-50 rounded-lg">
+                          <Badge variant="secondary" className="mb-2">Registered</Badge>
+                          <p className="text-sm text-blue-600 mb-4">You are registered for this event</p>
+                          <div className="flex justify-center">
+                            <div className="bg-white p-4 rounded-lg">
+                              <p className="text-xs text-gray-600 mb-2">Your QR Code:</p>
+                              <div dangerouslySetInnerHTML={{ __html: getRegistration(selectedEvent.id)?.qr_code || '' }} />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <Button 
+                      className="w-full"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleRegister(selectedEvent.id)
+                      }}
+                    >
+                      Register for Event
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
