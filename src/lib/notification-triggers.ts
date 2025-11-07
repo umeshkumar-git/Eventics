@@ -1,6 +1,6 @@
 // Automatic notification triggers for Eventics events
 import { NotificationTemplates } from './notifications'
-import { supabase, supabaseAdmin } from './supabase'
+import { supabaseAdmin } from './supabase'
 import { EmailService, EmailTemplates } from './email'
 
 export class NotificationTriggers {

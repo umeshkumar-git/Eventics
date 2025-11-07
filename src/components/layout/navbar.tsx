@@ -23,8 +23,37 @@ export function Navbar() {
         const currentUser = await getCurrentUser()
         if (currentUser) {
           setUser(currentUser)
-          const userProfile = await getUserProfile(currentUser.id)
-          setProfile(userProfile)
+          
+          // Try to get profile with retry logic
+          let retries = 3
+          let userProfile = null
+          
+          while (retries > 0 && !userProfile) {
+            try {
+              userProfile = await getUserProfile(currentUser.id)
+              if (userProfile) {
+                setProfile(userProfile)
+                break
+              }
+            } catch (err) {
+              console.error('Error loading profile, retrying...', err)
+              retries--
+              if (retries > 0) {
+                await new Promise(resolve => setTimeout(resolve, 1000))
+              }
+            }
+          }
+          
+          // If still no profile, use user metadata
+          if (!userProfile) {
+            console.warn('Profile not found, using user metadata')
+            setProfile({
+              id: currentUser.id,
+              email: currentUser.email,
+              full_name: currentUser.user_metadata?.full_name || currentUser.email,
+              role: 'user'
+            })
+          }
         }
       } catch (error) {
         console.error('Error loading user:', error)

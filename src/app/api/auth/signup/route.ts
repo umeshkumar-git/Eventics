@@ -61,6 +61,42 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Ensure profile is created (in case trigger fails)
+    if (data.user) {
+      try {
+        // Wait a bit for the trigger to execute
+        await new Promise(resolve => setTimeout(resolve, 500))
+        
+        // Check if profile exists
+        const { data: existingProfile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('id', data.user.id)
+          .single()
+
+        // If profile doesn't exist, create it manually
+        if (!existingProfile) {
+          console.log('Profile not found, creating manually...')
+          const { error: profileError } = await supabase
+            .from('profiles')
+            .insert({
+              id: data.user.id,
+              email: email,
+              full_name: fullName,
+              role: 'user'
+            })
+
+          if (profileError) {
+            console.error('Error creating profile:', profileError)
+          } else {
+            console.log('Profile created successfully')
+          }
+        }
+      } catch (profileCheckError) {
+        console.error('Error checking/creating profile:', profileCheckError)
+      }
+    }
+
     return NextResponse.json({
       success: true,
       user: data.user,
