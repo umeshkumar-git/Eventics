@@ -125,7 +125,7 @@ export class EmailTemplates {
               </div>
               
               <p>Register now to secure your spot!</p>
-              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">View Event & Register</a>
+              <a href="https://eventics.vercel.app/dashboard" class="button">View Event & Register</a>
             </div>
             <div class="footer">
               <p>You're receiving this email because you're registered on Eventics.</p>
@@ -187,7 +187,7 @@ export class EmailTemplates {
                 <p style="color: #666; font-size: 14px;">Save this email or take a screenshot of your QR code</p>
               </div>
               
-              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">View My Events</a>
+              <a href="https://eventics.vercel.app/dashboard" class="button">View My Events</a>
             </div>
             <div class="footer">
               <p>See you at the event!</p>
@@ -248,7 +248,7 @@ export class EmailTemplates {
               
               <p><strong>Remember to bring your QR code for attendance verification!</strong></p>
               
-              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">View QR Code</a>
+              <a href="https://eventics.vercel.app/dashboard" class="button">View QR Code</a>
             </div>
             <div class="footer">
               <p>We look forward to seeing you!</p>
@@ -288,7 +288,7 @@ export class EmailTemplates {
                 <p>${message.replace(/\n/g, '<br>')}</p>
               </div>
               
-              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">Go to Dashboard</a>
+              <a href="https://eventics.vercel.app/dashboard" class="button">Go to Dashboard</a>
             </div>
             <div class="footer">
               <p>© ${new Date().getFullYear()} Eventics. All rights reserved.</p>
@@ -332,7 +332,7 @@ export class EmailTemplates {
                 <p style="color: #666; font-size: 14px;">You can also download it from your dashboard anytime.</p>
               </div>
               
-              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">View Dashboard</a>
+              <a href="https://eventics.vercel.app/dashboard" class="button">View Dashboard</a>
             </div>
             <div class="footer">
               <p>Thank you for participating!</p>
