@@ -75,17 +75,17 @@ export function Navbar() {
   if (!user) return null
 
   return (
-    <nav className="bg-black border-b border-zinc-800 sticky top-0 z-50">
+    <nav className="bg-gradient-to-r from-zinc-950 via-zinc-900 to-zinc-950 border-b border-zinc-800/50 backdrop-blur-sm sticky top-0 z-50 shadow-lg">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
+        <div className="flex justify-between items-center h-16">
           <div className="flex items-center">
-            <Link href="/dashboard" className="text-2xl font-bold text-white hover:text-gray-300 transition-colors">
+            <Link href="/dashboard" className="text-2xl font-bold gradient-text hover:scale-105 transition-transform">
               Eventics
             </Link>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-4">
             <NotificationBell />
-            <span className="text-sm text-gray-500 hidden sm:block">
+            <span className="text-sm text-gray-400 hidden sm:block font-medium">
               {profile?.full_name || user.email}
             </span>
             {profile?.role === 'admin' && (
@@ -93,7 +93,7 @@ export function Navbar() {
                 <Button 
                   variant="outline" 
                   size="sm"
-                  className="bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800"
+                  className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 border-0 text-white font-medium shadow-lg hover:shadow-xl transition-all"
                 >
                   Admin Panel
                 </Button>
@@ -103,7 +103,7 @@ export function Navbar() {
               onClick={handleSignOut} 
               variant="outline" 
               size="sm"
-              className="bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800"
+              className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 hover:border-zinc-600 font-medium transition-all"
             >
               Sign Out
             </Button>
