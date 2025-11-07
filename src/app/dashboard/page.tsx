@@ -224,14 +224,27 @@ export default function Dashboard() {
 
             return (
               <Card key={event.id} className="hover:shadow-lg transition-shadow">
-                {event.poster_url && (
-                  <div className="relative h-48 w-full">
+                {event.poster_url ? (
+                  <div className="relative h-48 w-full overflow-hidden bg-gray-100">
                     <Image
                       src={event.poster_url}
                       alt={`${event.title} poster`}
                       fill
                       className="object-cover rounded-t-lg"
+                      unoptimized
+                      onError={(e) => {
+                        console.error('Image load error:', event.poster_url)
+                        e.currentTarget.style.display = 'none'
+                      }}
                     />
+                    {/* Debug: Show poster URL */}
+                    <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 truncate">
+                      {event.poster_url}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="h-48 w-full bg-gray-200 flex items-center justify-center text-gray-400">
+                    No poster
                   </div>
                 )}
                 <CardHeader>
