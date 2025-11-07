@@ -283,8 +283,8 @@ export default function Dashboard() {
                 )}
                 <CardHeader>
                   <div className="flex justify-between items-start gap-2">
-                    <CardTitle className="text-xl text-white">
-                      {event.title}
+                    <CardTitle className="text-xl text-white break-words overflow-hidden">
+                      <span className="line-clamp-2">{event.title}</span>
                     </CardTitle>
                     {registered && (
                       <Badge 
