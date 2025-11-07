@@ -283,8 +283,10 @@ export default function Dashboard() {
                 )}
                 <CardHeader>
                   <div className="flex justify-between items-start gap-2">
-                    <CardTitle className="text-xl text-white break-words overflow-hidden">
-                      <span className="line-clamp-2">{event.title}</span>
+                    <CardTitle className="text-xl text-white break-all max-w-full overflow-hidden flex-1">
+                      <span className="line-clamp-2 block" style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}>
+                        {event.title}
+                      </span>
                     </CardTitle>
                     {registered && (
                       <Badge 
@@ -386,8 +388,10 @@ export default function Dashboard() {
           {selectedEvent && (
             <>
               <DialogHeader>
-                <DialogTitle className="text-3xl font-bold text-white break-words overflow-wrap-anywhere">
-                  {selectedEvent.title}
+                <DialogTitle className="text-3xl font-bold text-white break-all max-w-full overflow-hidden">
+                  <span className="block break-words" style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}>
+                    {selectedEvent.title}
+                  </span>
                 </DialogTitle>
               </DialogHeader>
               
