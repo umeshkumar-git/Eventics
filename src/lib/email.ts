@@ -299,4 +299,87 @@ export class EmailTemplates {
       `,
     }
   }
+
+  static certificateReady(userName: string, eventTitle: string) {
+    return {
+      subject: `🏆 Your Certificate is Ready: ${eventTitle}`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #000; color: #fff; padding: 20px; text-align: center; }
+            .content { background: #f9f9f9; padding: 30px; border-radius: 8px; margin-top: 20px; }
+            .certificate-box { background: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; }
+            .button { display: inline-block; background: #000; color: #fff; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin-top: 20px; }
+            .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>🏆 Certificate Ready!</h1>
+            </div>
+            <div class="content">
+              <p>Hi ${userName},</p>
+              <p>Congratulations! Your certificate for <strong>${eventTitle}</strong> is attached to this email.</p>
+              
+              <div class="certificate-box">
+                <h3>📜 Certificate of Participation</h3>
+                <p>Your certificate is attached as a PDF file.</p>
+                <p style="color: #666; font-size: 14px;">You can also download it from your dashboard anytime.</p>
+              </div>
+              
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard" class="button">View Dashboard</a>
+            </div>
+            <div class="footer">
+              <p>Thank you for participating!</p>
+              <p>© ${new Date().getFullYear()} Eventics. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    }
+  }
+}
+
+// Helper function to send certificate email with attachment
+export async function sendCertificateEmail(
+  email: string,
+  eventTitle: string,
+  certificateBuffer: Buffer
+): Promise<boolean> {
+  try {
+    const transport = getTransporter()
+    if (!transport) {
+      console.error('❌ Email transporter not available')
+      return false
+    }
+
+    const template = EmailTemplates.certificateReady('Participant', eventTitle)
+
+    const mailOptions = {
+      from: `Eventics <${EMAIL_USER}>`,
+      to: email,
+      subject: template.subject,
+      html: template.html,
+      attachments: [
+        {
+          filename: `${eventTitle}-certificate.pdf`,
+          content: certificateBuffer,
+          contentType: 'application/pdf',
+        },
+      ],
+    }
+
+    await transport.sendMail(mailOptions)
+    console.log(`✅ Certificate email sent to ${email}`)
+    return true
+  } catch (error) {
+    console.error('❌ Error sending certificate email:', error)
+    return false
+  }
 }

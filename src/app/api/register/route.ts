@@ -8,7 +8,7 @@ export const runtime = 'nodejs'
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { event_id, user_id, user_email, event_title } = body
+    const { event_id, user_id, event_title } = body
 
     // Check user role - admins cannot register for events
     const { data: userProfile, error: profileError } = await supabase
@@ -54,13 +54,6 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (error) throw error
-
-    // Get event details for email
-    const { data: eventData } = await supabase
-      .from('events')
-      .select('date, time, location')
-      .eq('id', event_id)
-      .single()
 
     // Send notification (includes email)
     try {
