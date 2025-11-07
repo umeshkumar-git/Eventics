@@ -1,31 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { StorageService } from '@/lib/storage'
-import { getCurrentUser } from '@/lib/auth'
+import { requireAdminAuth } from '@/lib/auth-api'
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Check authentication and admin role
-    const user = await getCurrentUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await requireAdminAuth(request)
+    
+    if ('error' in authResult) {
+      return NextResponse.json(
+        { error: authResult.error },
+        { status: authResult.status }
+      )
     }
+    
+    const { user } = authResult
 
-    // Check if user is admin
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (profile?.role !== 'admin') {
-      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
-    }
-
-    const eventId = params.id
+    const { id: eventId } = await params
     const formData = await request.formData()
     const file = formData.get('poster') as File
 
@@ -50,8 +45,13 @@ export async function POST(
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
     }
 
-    // Upload new poster
-    const { url, path } = await StorageService.updatePoster(file, eventId, event.poster_path || undefined)
+    // Upload new poster using the authenticated client
+    const { url, path } = await StorageService.updatePoster(
+      file, 
+      eventId, 
+      event.poster_path || undefined,
+      authResult.supabase // Pass the authenticated client
+    )
 
     // Update event with poster info
     const { error: updateError } = await supabase
@@ -65,7 +65,7 @@ export async function POST(
 
     if (updateError) {
       // If database update fails, clean up uploaded file
-      await StorageService.deletePoster(path)
+      await StorageService.deletePoster(path, authResult.supabase)
       throw updateError
     }
 
@@ -86,27 +86,20 @@ export async function POST(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Check authentication and admin role
-    const user = await getCurrentUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await requireAdminAuth(request)
+    
+    if ('error' in authResult) {
+      return NextResponse.json(
+        { error: authResult.error },
+        { status: authResult.status }
+      )
     }
 
-    // Check if user is admin
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single()
-
-    if (profile?.role !== 'admin') {
-      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
-    }
-
-    const eventId = params.id
+    const { id: eventId } = await params
 
     // Get event with poster info
     const { data: event, error: eventError } = await supabase
@@ -123,8 +116,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'No poster to delete' }, { status: 400 })
     }
 
-    // Delete from storage
-    await StorageService.deletePoster(event.poster_path)
+    // Delete from storage using authenticated client
+    await StorageService.deletePoster(event.poster_path, authResult.supabase)
 
     // Update event to remove poster info
     const { error: updateError } = await supabase

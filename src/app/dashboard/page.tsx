@@ -280,10 +280,12 @@ export default function Dashboard() {
                           <div className="space-y-3">
                             <div className="text-center">
                               <p className="text-sm text-gray-600 mb-2">Your QR Code:</p>
-                              <img 
+                              <Image 
                                 src={registration.qr_code} 
                                 alt="QR Code" 
-                                className="mx-auto w-32 h-32"
+                                width={128}
+                                height={128}
+                                className="mx-auto"
                               />
                             </div>
                             {userProfile && (

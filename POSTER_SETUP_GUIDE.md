@@ -1,4 +1,4 @@
-# Event Poster Management Setup Guide
+s# Event Poster Management Setup Guide
 
 This guide will help you set up the event poster management functionality in your Eventics application.
 

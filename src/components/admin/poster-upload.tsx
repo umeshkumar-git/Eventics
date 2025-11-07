@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Upload, X, Image as ImageIcon, Trash2 } from 'lucide-react'
+import { Upload, Image as ImageIcon, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 
 interface PosterUploadProps {
@@ -40,11 +40,22 @@ export function PosterUpload({ eventId, currentPosterUrl, onPosterUpdate }: Post
   const uploadPoster = async (file: File) => {
     setUploading(true)
     try {
+      // Get the current session
+      const { supabase } = await import('@/lib/supabase')
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      if (!session) {
+        throw new Error('No active session. Please log in again.')
+      }
+
       const formData = new FormData()
       formData.append('poster', file)
 
       const response = await fetch(`/api/events/${eventId}/poster`, {
         method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`
+        },
         body: formData
       })
 
@@ -69,8 +80,19 @@ export function PosterUpload({ eventId, currentPosterUrl, onPosterUpdate }: Post
 
     setDeleting(true)
     try {
+      // Get the current session
+      const { supabase } = await import('@/lib/supabase')
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      if (!session) {
+        throw new Error('No active session. Please log in again.')
+      }
+
       const response = await fetch(`/api/events/${eventId}/poster`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`
+        }
       })
 
       const result = await response.json()
