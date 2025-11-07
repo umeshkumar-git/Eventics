@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdmin } from '@/lib/auth-server'
 
 export async function POST(request: NextRequest) {
@@ -14,18 +14,28 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { title, message, type } = await request.json()
+    // Check if supabaseAdmin is available
+    if (!supabaseAdmin) {
+      console.error('Supabase admin client not configured')
+      return NextResponse.json(
+        { error: 'Server configuration error' },
+        { status: 500 }
+      )
+    }
+
+    const { title, message } = await request.json()
 
     if (!title || !message) {
       return NextResponse.json({ error: 'Title and message are required' }, { status: 400 })
     }
 
-    // Get all user IDs
-    const { data: users, error: usersError } = await supabase
+    // Get all user IDs using admin client to bypass RLS
+    const { data: users, error: usersError } = await supabaseAdmin
       .from('profiles')
       .select('id')
 
     if (usersError) {
+      console.error('Error fetching users:', usersError)
       throw usersError
     }
 
@@ -36,20 +46,18 @@ export async function POST(request: NextRequest) {
     // Create notifications for all users
     const notifications = users.map(user => ({
       user_id: user.id,
-      type: 'announcement', // Map to existing notification type
+      type: 'general', // Use 'general' type for bulk notifications
       title: title.trim(),
-      message: message.trim(),
-      data: { 
-        bulk_type: type,
-        sent_by: 'admin'
-      }
+      message: message.trim()
     }))
 
-    const { error: insertError } = await supabase
+    // Insert notifications using admin client to bypass RLS
+    const { error: insertError } = await supabaseAdmin
       .from('notifications')
       .insert(notifications)
 
     if (insertError) {
+      console.error('Error inserting notifications:', insertError)
       throw insertError
     }
 

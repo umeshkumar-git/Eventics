@@ -9,6 +9,7 @@ export type NotificationType =
   | 'certificate_ready'
   | 'event_reminder'
   | 'event_cancelled'
+  | 'general'
 
 export interface AppNotification {
   id: string
@@ -31,6 +32,7 @@ export class NotificationService {
     data?: Record<string, any>
   ): Promise<AppNotification | null> {
     try {
+      // Note: 'data' field is not in the database schema, kept for API compatibility
       const { data: notification, error } = await supabase
         .from('notifications')
         .insert({
@@ -38,7 +40,6 @@ export class NotificationService {
           type,
           title,
           message,
-          data,
           read: false
         })
         .select()
