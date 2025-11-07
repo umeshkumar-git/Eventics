@@ -550,6 +550,8 @@ export default function AdminPage() {
                   value={formData.title}
                   onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                   required
+                  className="break-all"
+                  style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
                 />
               </div>
               <div>
@@ -559,6 +561,8 @@ export default function AdminPage() {
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   required
+                  className="break-all"
+                  style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -590,6 +594,8 @@ export default function AdminPage() {
                   value={formData.location}
                   onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
                   required
+                  className="break-all"
+                  style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
                 />
               </div>
               <div>
