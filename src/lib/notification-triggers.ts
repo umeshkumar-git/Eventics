@@ -1,6 +1,7 @@
 // Automatic notification triggers for Eventics events
 import { NotificationTemplates } from './notifications'
 import { supabase, supabaseAdmin } from './supabase'
+import { EmailService, EmailTemplates } from './email'
 
 export class NotificationTriggers {
   // Send notification when new event is created (INSTANT)
@@ -11,10 +12,17 @@ export class NotificationTriggers {
         return
       }
 
+      // Get event details for email
+      const { data: event } = await supabaseAdmin
+        .from('events')
+        .select('*')
+        .eq('id', eventId)
+        .single()
+
       // Get all users except the creator (optimized query) - use admin client
       const { data: users, error: usersError } = await supabaseAdmin
         .from('profiles')
-        .select('id')
+        .select('id, email, full_name')
         .neq('id', createdBy)
         .limit(1000) // Prevent overwhelming the system
 
@@ -26,7 +34,7 @@ export class NotificationTriggers {
       if (users && users.length > 0) {
         const template = NotificationTemplates.eventCreated(eventTitle)
         
-        // Create all notifications at once using admin client
+        // Create all in-app notifications at once using admin client
         const notifications = users.map(user => ({
           user_id: user.id,
           type: 'event_created',
@@ -44,6 +52,32 @@ export class NotificationTriggers {
         }
         
         console.log(`✅ INSTANT: Sent event creation notifications to ${users.length} users`)
+
+        // Send email notifications in background (don't wait)
+        if (event) {
+          const eventDate = new Date(event.date).toLocaleDateString('en-US', { 
+            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+          })
+          
+          const emails = users.map(user => {
+            const emailTemplate = EmailTemplates.eventCreated(
+              eventTitle,
+              eventDate,
+              event.time,
+              event.location
+            )
+            return {
+              to: user.email,
+              subject: emailTemplate.subject,
+              html: emailTemplate.html
+            }
+          })
+
+          // Send emails asynchronously
+          EmailService.sendBulkEmails(emails).catch(err => 
+            console.error('❌ Error sending event creation emails:', err)
+          )
+        }
       }
     } catch (error) {
       console.error('❌ Error sending event creation notifications:', error)
@@ -97,12 +131,18 @@ export class NotificationTriggers {
   }
 
   // Send notification when user registers for event (INSTANT)
-  static async onRegistrationConfirmed(userId: string, eventTitle: string, eventId: string) {
+  static async onRegistrationConfirmed(userId: string, eventTitle: string, eventId: string, qrCode?: string) {
     try {
       if (!supabaseAdmin) {
         console.error('❌ Supabase admin client not configured')
         return
       }
+
+      // Get user and event details
+      const [userResult, eventResult] = await Promise.all([
+        supabaseAdmin.from('profiles').select('email, full_name').eq('id', userId).single(),
+        supabaseAdmin.from('events').select('*').eq('id', eventId).single()
+      ])
 
       const template = NotificationTemplates.registrationConfirmed(eventTitle)
       
@@ -121,6 +161,28 @@ export class NotificationTriggers {
       }
 
       console.log(`✅ INSTANT: Sent registration confirmation to user ${userId}`)
+
+      // Send email confirmation
+      if (userResult.data && eventResult.data && qrCode) {
+        const eventDate = new Date(eventResult.data.date).toLocaleDateString('en-US', { 
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+        })
+        
+        const emailTemplate = EmailTemplates.registrationConfirmed(
+          userResult.data.full_name,
+          eventTitle,
+          eventDate,
+          eventResult.data.time,
+          eventResult.data.location,
+          qrCode
+        )
+
+        EmailService.sendEmail({
+          to: userResult.data.email,
+          subject: emailTemplate.subject,
+          html: emailTemplate.html
+        }).catch(err => console.error('❌ Error sending registration email:', err))
+      }
     } catch (error) {
       console.error('❌ Error sending registration confirmation notification:', error)
     }
