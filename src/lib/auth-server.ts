@@ -6,21 +6,21 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
 export async function getServerUser(request: NextRequest) {
   try {
-    // Create a Supabase client for the server
-    const supabase = createClient(supabaseUrl, supabaseAnonKey)
-    
     // Get the authorization header
     const authHeader = request.headers.get('authorization')
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.replace('Bearer ', '')
       
-      // Set the session for this request
-      await supabase.auth.setSession({
-        access_token: token,
-        refresh_token: '' // We don't need refresh token for this operation
+      // Create a Supabase client with the token
+      const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+        global: {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
       })
       
-      const { data: { user }, error } = await supabase.auth.getUser()
+      const { data: { user }, error } = await supabase.auth.getUser(token)
       if (error) throw error
       return user
     }
@@ -39,17 +39,14 @@ export async function getServerUser(request: NextRequest) {
       // Look for Supabase session cookies
       const accessToken = cookies['sb-access-token'] || cookies['supabase-auth-token']
       if (accessToken) {
+        const supabase = createClient(supabaseUrl, supabaseAnonKey)
         const { data: { user }, error } = await supabase.auth.getUser(accessToken)
         if (error) throw error
         return user
       }
     }
     
-    // Fallback: try to get user without token (will only work if session is valid)
-    const { data: { user }, error } = await supabase.auth.getUser()
-    if (error) throw error
-    
-    return user
+    return null
   } catch (error) {
     console.error('Server auth error:', error)
     return null
@@ -61,7 +58,23 @@ export async function getServerUserProfile(request: NextRequest) {
     const user = await getServerUser(request)
     if (!user) return null
     
-    const supabase = createClient(supabaseUrl, supabaseAnonKey)
+    // Get the authorization header to create authenticated client
+    const authHeader = request.headers.get('authorization')
+    let supabase
+    
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.replace('Bearer ', '')
+      supabase = createClient(supabaseUrl, supabaseAnonKey, {
+        global: {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      })
+    } else {
+      supabase = createClient(supabaseUrl, supabaseAnonKey)
+    }
+    
     const { data: profile, error } = await supabase
       .from('profiles')
       .select('*')
