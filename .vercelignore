@@ -1,0 +1,10 @@
+# Vercel ignore file
+.env.local
+.env*.local
+*.log
+.DS_Store
+.vscode
+.idea
+*.md
+!README.md
+fix-missing-profiles.sql
