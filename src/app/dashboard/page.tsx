@@ -60,15 +60,42 @@ export default function Dashboard() {
         }
         setUser(currentUser)
 
-        // Load user profile
-        const { data: profileData, error: profileError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', currentUser.id)
-          .single()
-
-        if (profileError) throw profileError
-        setUserProfile(profileData)
+        // Load user profile with retry logic
+        let profileData = null
+        let retries = 3
+        
+        while (retries > 0 && !profileData) {
+          const { data, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', currentUser.id)
+            .single()
+          
+          if (data) {
+            profileData = data
+            break
+          }
+          
+          if (error && retries > 1) {
+            console.warn('Profile not found, retrying...', error)
+            await new Promise(resolve => setTimeout(resolve, 1000))
+          }
+          
+          retries--
+        }
+        
+        if (profileData) {
+          setUserProfile(profileData)
+        } else {
+          // Use user metadata as fallback
+          console.warn('Profile not found, using user metadata')
+          setUserProfile({
+            id: currentUser.id,
+            email: currentUser.email || '',
+            full_name: currentUser.user_metadata?.full_name || currentUser.email || 'User',
+            role: 'user'
+          })
+        }
 
         // Load events
         const { data: eventsData, error: eventsError } = await supabase
