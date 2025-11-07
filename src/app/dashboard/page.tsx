@@ -386,7 +386,7 @@ export default function Dashboard() {
           {selectedEvent && (
             <>
               <DialogHeader>
-                <DialogTitle className="text-3xl font-bold text-white">
+                <DialogTitle className="text-3xl font-bold text-white break-words overflow-wrap-anywhere">
                   {selectedEvent.title}
                 </DialogTitle>
               </DialogHeader>

@@ -284,3 +284,17 @@ input, textarea {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Dialog Title Fix */
+[role="dialog"] h2 {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  hyphens: auto;
+}
+
+/* Force break long words everywhere */
+.break-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
