@@ -62,76 +62,93 @@ export function AuthForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-black p-4">
-      <Card className="w-full max-w-md bg-zinc-900 border-zinc-800 relative z-10">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-zinc-950 via-zinc-900 to-purple-950 p-4 relative overflow-hidden">
+      {/* Animated background elements */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-600/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
+      </div>
+      
+      <Card className="w-full max-w-md card-enhanced relative z-10 shadow-2xl">
         <CardHeader className="space-y-3">
           <div className="text-center mb-2">
-            <h1 className="text-4xl font-bold text-white mb-2">
+            <h1 className="text-5xl font-bold gradient-text mb-2">
               Eventics
             </h1>
+            <p className="text-sm text-gray-400">Event Management Made Simple</p>
           </div>
-          <CardTitle className="text-2xl text-white text-center">
+          <CardTitle className="text-2xl text-white text-center font-bold">
             {isLogin ? 'Welcome Back' : 'Create Account'}
           </CardTitle>
-          <CardDescription className="text-gray-500 text-center">
-            {isLogin ? 'Sign in to access your events' : 'Join Eventics today'}
+          <CardDescription className="text-gray-400 text-center">
+            {isLogin ? 'Sign in to access your events' : 'Join Eventics today and never miss an event'}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {!isLogin && (
               <div className="space-y-2">
-                <Label htmlFor="fullName" className="text-gray-400">Full Name</Label>
+                <Label htmlFor="fullName" className="text-gray-300 font-medium">Full Name</Label>
                 <Input
                   id="fullName"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  className="bg-black border-zinc-800 text-white placeholder:text-gray-600 focus:border-white"
+                  placeholder="John Doe"
+                  className="input-enhanced h-12"
                 />
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-gray-400">Email</Label>
+              <Label htmlFor="email" className="text-gray-300 font-medium">Email</Label>
               <Input
                 id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="bg-black border-zinc-800 text-white placeholder:text-gray-600 focus:border-white"
+                placeholder="you@example.com"
+                className="input-enhanced h-12"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-gray-400">Password</Label>
+              <Label htmlFor="password" className="text-gray-300 font-medium">Password</Label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="bg-black border-zinc-800 text-white placeholder:text-gray-600 focus:border-white"
+                placeholder="••••••••"
+                className="input-enhanced h-12"
               />
             </div>
             {error && (
-              <div className="text-red-400 text-sm bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-                {error}
+              <div className="text-red-400 text-sm bg-red-950/30 border border-red-800/50 rounded-lg p-4 backdrop-blur-sm">
+                <strong>Error:</strong> {error}
               </div>
             )}
             <Button 
               type="submit" 
-              className="w-full bg-white text-black hover:bg-gray-200 font-medium py-6" 
+              className="w-full btn-primary h-12 text-lg font-semibold" 
               disabled={loading}
             >
-              {loading ? 'Loading...' : (isLogin ? 'Sign In' : 'Sign Up')}
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Loading...
+                </span>
+              ) : (
+                isLogin ? 'Sign In' : 'Create Account'
+              )}
             </Button>
           </form>
           <div className="mt-6 text-center">
             <button
               type="button"
               onClick={() => setIsLogin(!isLogin)}
-              className="text-gray-400 hover:text-white transition-colors"
+              className="text-gray-400 hover:text-purple-400 transition-colors font-medium"
             >
               {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
             </button>
