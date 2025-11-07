@@ -20,26 +20,40 @@ export function NotificationBell() {
   const bellRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    let subscription: any = null
+    let pollInterval: NodeJS.Timeout | null = null
+    
     const loadUser = async () => {
       const currentUser = await getCurrentUser()
       setUser(currentUser)
       if (currentUser) {
         await loadNotifications(currentUser.id)
-        setupRealtimeSubscription(currentUser.id)
+        
+        // Set up real-time subscription
+        subscription = setupRealtimeSubscription(currentUser.id)
         
         // Check if we should show permission prompt (only once)
         const shouldShow = notificationManager.shouldShowPermissionPrompt()
         setShowPermissionPrompt(shouldShow)
         
-        // Poll for new notifications every 30 seconds
-        const pollInterval = setInterval(() => {
+        // Poll for new notifications every 30 seconds as backup
+        pollInterval = setInterval(() => {
           loadNotifications(currentUser.id, true)
         }, 30000)
-        
-        return () => clearInterval(pollInterval)
       }
     }
+    
     loadUser()
+    
+    // Cleanup function
+    return () => {
+      if (subscription) {
+        subscription.unsubscribe()
+      }
+      if (pollInterval) {
+        clearInterval(pollInterval)
+      }
+    }
   }, [])
   
   // Close dropdown when clicking outside
@@ -85,9 +99,12 @@ export function NotificationBell() {
   }
 
   const setupRealtimeSubscription = (userId: string) => {
-    const subscription = NotificationService.subscribeToUserNotifications(
+    console.log('🔔 Setting up real-time notification subscription for user:', userId)
+    
+    const channel = NotificationService.subscribeToUserNotifications(
       userId,
       (newNotification) => {
+        console.log('🔔 New notification received in real-time:', newNotification)
         setNotifications(prev => [newNotification, ...prev.slice(0, 9)])
         setUnreadCount(prev => prev + 1)
         setHasNewNotification(true)
@@ -101,7 +118,13 @@ export function NotificationBell() {
       }
     )
 
-    return () => subscription.unsubscribe()
+    // Log subscription status
+    channel.on('system', {}, (status) => {
+      console.log('🔔 Subscription status:', status)
+    })
+
+    console.log('✅ Real-time subscription channel created')
+    return channel
   }
 
   const handleMarkAsRead = async (notificationId: string) => {
