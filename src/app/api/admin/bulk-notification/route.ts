@@ -44,14 +44,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Create notifications for all users
-    // Note: Using 'event_reminder' type for bulk notifications since it's the most generic
-    // The actual database constraint doesn't include 'general' type
     const notifications = users.map(user => ({
       user_id: user.id,
       type: 'event_reminder',
       title: title.trim(),
-      message: message.trim(),
-      event_id: null // No specific event for bulk notifications
+      message: message.trim()
     }))
 
     // Insert notifications using admin client to bypass RLS
