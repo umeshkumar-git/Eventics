@@ -205,37 +205,50 @@ export default function AdminPage() {
     if (!selectedEvent) return
 
     try {
-      const { error } = await supabase
-        .from('events')
-        .update(formData)
-        .eq('id', selectedEvent.id)
+      // Use API route to trigger notifications
+      const response = await fetch(`/api/events/${selectedEvent.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData)
+      })
 
-      if (error) throw error
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to update event')
+      }
 
       setIsEditDialogOpen(false)
       setSelectedEvent(null)
       await loadEvents()
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating event:', error)
-      alert('Failed to update event')
+      alert(error.message || 'Failed to update event')
     }
   }
 
   const handleDeleteEvent = async (eventId: string) => {
-    if (!confirm('Are you sure you want to delete this event?')) return
+    if (!confirm('Are you sure you want to delete this event? All registered users will be notified.')) return
 
     try {
-      const { error } = await supabase
-        .from('events')
-        .delete()
-        .eq('id', eventId)
+      // Use API route to trigger notifications
+      const response = await fetch(`/api/events/${eventId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      })
 
-      if (error) throw error
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to delete event')
+      }
 
       await loadEvents()
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting event:', error)
-      alert('Failed to delete event')
+      alert(error.message || 'Failed to delete event')
     }
   }
 

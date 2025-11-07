@@ -87,6 +87,11 @@ export class NotificationTriggers {
   // Send notification when event details are updated (INSTANT)
   static async onEventUpdated(eventId: string, eventTitle: string, changes: string[], createdBy: string) {
     try {
+      console.log('📝 onEventUpdated triggered')
+      console.log('Event ID:', eventId)
+      console.log('Event Title:', eventTitle)
+      console.log('Changes:', changes)
+      
       if (!supabaseAdmin) {
         console.error('❌ Supabase admin client not configured')
         return
@@ -410,6 +415,10 @@ export class NotificationTriggers {
   // Send notification when event is cancelled
   static async onEventCancelled(eventId: string, eventTitle: string) {
     try {
+      console.log('❌ onEventCancelled triggered')
+      console.log('Event ID:', eventId)
+      console.log('Event Title:', eventTitle)
+      
       if (!supabaseAdmin) {
         console.error('❌ Supabase admin client not configured')
         return
