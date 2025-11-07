@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Bell, X, Check, CheckCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,8 @@ export function NotificationBell() {
   const [loading, setLoading] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [showPermissionPrompt, setShowPermissionPrompt] = useState(false)
+  const [hasNewNotification, setHasNewNotification] = useState(false)
+  const bellRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const loadUser = async () => {
@@ -28,24 +30,57 @@ export function NotificationBell() {
         // Check if we should show permission prompt (only once)
         const shouldShow = notificationManager.shouldShowPermissionPrompt()
         setShowPermissionPrompt(shouldShow)
+        
+        // Poll for new notifications every 30 seconds
+        const pollInterval = setInterval(() => {
+          loadNotifications(currentUser.id, true)
+        }, 30000)
+        
+        return () => clearInterval(pollInterval)
       }
     }
     loadUser()
   }, [])
+  
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (bellRef.current && !bellRef.current.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+    
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+    
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [isOpen])
 
-  const loadNotifications = async (userId: string) => {
-    setLoading(true)
+  const loadNotifications = async (userId: string, isBackgroundRefresh = false) => {
+    if (!isBackgroundRefresh) {
+      setLoading(true)
+    }
     try {
       const [notifs, count] = await Promise.all([
         NotificationService.getUserNotifications(userId, 10),
         NotificationService.getUnreadCount(userId)
       ])
+      
+      // Check if there are new notifications
+      if (isBackgroundRefresh && count > unreadCount) {
+        setHasNewNotification(true)
+        setTimeout(() => setHasNewNotification(false), 3000)
+      }
+      
       setNotifications(notifs)
       setUnreadCount(count)
     } catch (error) {
       console.error('Error loading notifications:', error)
     } finally {
-      setLoading(false)
+      if (!isBackgroundRefresh) {
+        setLoading(false)
+      }
     }
   }
 
@@ -55,6 +90,8 @@ export function NotificationBell() {
       (newNotification) => {
         setNotifications(prev => [newNotification, ...prev.slice(0, 9)])
         setUnreadCount(prev => prev + 1)
+        setHasNewNotification(true)
+        setTimeout(() => setHasNewNotification(false), 3000)
         
         // Show browser notification if permission granted
         notificationManager.showNotification(newNotification.title, {
@@ -132,17 +169,23 @@ export function NotificationBell() {
 
   return (
     <>
-      <div className="relative">
+      <div className="relative" ref={bellRef}>
         <Button
           variant="ghost"
           size="sm"
           onClick={() => setIsOpen(!isOpen)}
-          className="relative text-white hover:bg-zinc-900"
+          className={`relative text-white hover:bg-zinc-900 transition-all ${
+            hasNewNotification ? 'animate-bounce' : ''
+          }`}
         >
-          <Bell className="h-5 w-5" />
+          <Bell className={`h-5 w-5 transition-transform ${
+            hasNewNotification ? 'animate-pulse' : ''
+          }`} />
           {unreadCount > 0 && (
             <Badge 
-              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs bg-white text-black"
+              className={`absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs bg-white text-black transition-all ${
+                hasNewNotification ? 'scale-110 animate-pulse' : ''
+              }`}
             >
               {unreadCount > 99 ? '99+' : unreadCount}
             </Badge>
@@ -150,18 +193,25 @@ export function NotificationBell() {
         </Button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 z-50">
-          <Card className="bg-zinc-900 border-zinc-800">
+        <div className="absolute right-0 top-full mt-2 w-80 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+          <Card className="bg-zinc-900 border-zinc-800 shadow-2xl">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg text-white">Notifications</CardTitle>
+                <CardTitle className="text-lg text-white flex items-center gap-2">
+                  Notifications
+                  {unreadCount > 0 && (
+                    <Badge variant="secondary" className="bg-white text-black">
+                      {unreadCount}
+                    </Badge>
+                  )}
+                </CardTitle>
                 <div className="flex items-center space-x-2">
                   {unreadCount > 0 && (
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={handleMarkAllAsRead}
-                      className="text-xs text-gray-400 hover:text-white hover:bg-zinc-800"
+                      className="text-xs text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors"
                     >
                       <CheckCheck className="h-4 w-4 mr-1" />
                       Mark all read
@@ -171,7 +221,7 @@ export function NotificationBell() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-400 hover:text-white hover:bg-zinc-800"
+                    className="text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -189,39 +239,47 @@ export function NotificationBell() {
                 </div>
               ) : (
                 <div className="max-h-96 overflow-y-auto">
-                  {notifications.map((notification) => (
+                  {notifications.map((notification, index) => (
                     <div
                       key={notification.id}
-                      className={`p-4 border-b border-zinc-800 hover:bg-zinc-800 ${
-                        !notification.read ? 'bg-zinc-800' : ''
+                      className={`p-4 border-b border-zinc-800 hover:bg-zinc-800 transition-all duration-200 cursor-pointer ${
+                        !notification.read ? 'bg-zinc-800/50' : ''
                       }`}
+                      style={{
+                        animationDelay: `${index * 50}ms`
+                      }}
                     >
-                      <div className="flex items-start justify-between">
+                      <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center space-x-2">
-                            <h4 className={`text-sm font-medium ${
+                          <div className="flex items-center space-x-2 mb-1">
+                            <h4 className={`text-sm font-medium transition-colors ${
                               !notification.read ? 'text-white' : 'text-gray-400'
                             }`}>
                               {notification.title}
                             </h4>
                             {!notification.read && (
-                              <div className="w-2 h-2 bg-white rounded-full"></div>
+                              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
                             )}
                           </div>
-                          <p className="text-sm text-gray-500 mt-1">
+                          <p className="text-sm text-gray-500 mt-1 line-clamp-2">
                             {notification.message}
                           </p>
-                          <p className="text-xs text-gray-600 mt-2">
+                          <p className="text-xs text-gray-600 mt-2 flex items-center gap-1">
+                            <span className="inline-block w-1 h-1 bg-gray-600 rounded-full"></span>
                             {formatTimeAgo(notification.created_at)}
                           </p>
                         </div>
-                        <div className="flex items-center space-x-1 ml-2">
+                        <div className="flex items-center space-x-1">
                           {!notification.read && (
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleMarkAsRead(notification.id)}
-                              className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-zinc-700"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleMarkAsRead(notification.id)
+                              }}
+                              className="h-8 w-8 p-0 text-gray-400 hover:text-green-400 hover:bg-zinc-700 transition-colors"
+                              title="Mark as read"
                             >
                               <Check className="h-4 w-4" />
                             </Button>
@@ -229,8 +287,12 @@ export function NotificationBell() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleDelete(notification.id)}
-                            className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-zinc-700"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleDelete(notification.id)
+                            }}
+                            className="h-8 w-8 p-0 text-gray-400 hover:text-red-400 hover:bg-zinc-700 transition-colors"
+                            title="Delete"
                           >
                             <X className="h-4 w-4" />
                           </Button>

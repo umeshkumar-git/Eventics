@@ -25,13 +25,7 @@ export class NotificationTriggers {
               user.id,
               'event_created',
               template.title,
-              template.message,
-              { 
-                event_id: eventId, 
-                event_title: eventTitle,
-                action_url: `/dashboard`,
-                priority: 'normal'
-              }
+              template.message
             )
           )
 
@@ -64,14 +58,7 @@ export class NotificationTriggers {
             reg.user_id,
             'event_updated',
             template.title,
-            template.message,
-            { 
-              event_id: eventId, 
-              event_title: eventTitle,
-              changes: changes,
-              action_url: `/dashboard`,
-              priority: 'high'
-            }
+            template.message
           )
         )
 
@@ -92,13 +79,7 @@ export class NotificationTriggers {
         userId,
         'registration_confirmed',
         template.title,
-        template.message,
-        { 
-          event_id: eventId, 
-          event_title: eventTitle,
-          action_url: `/dashboard`,
-          priority: 'normal'
-        }
+        template.message
       )
 
       console.log(`✅ INSTANT: Sent registration confirmation to user ${userId}`)
@@ -116,13 +97,7 @@ export class NotificationTriggers {
         userId,
         'attendance_marked',
         template.title,
-        template.message,
-        { 
-          event_id: eventId, 
-          event_title: eventTitle,
-          action_url: `/dashboard`,
-          priority: 'normal'
-        }
+        template.message
       )
 
       // Trigger certificate ready notification instantly (no delay needed)
@@ -143,13 +118,7 @@ export class NotificationTriggers {
         userId,
         'certificate_ready',
         template.title,
-        template.message,
-        { 
-          event_id: eventId, 
-          event_title: eventTitle,
-          action_url: `/dashboard`,
-          priority: 'high'
-        }
+        template.message
       )
 
       console.log(`✅ INSTANT: Certificate ready notification sent to user ${userId}`)
@@ -193,16 +162,7 @@ export class NotificationTriggers {
               reg.user_id,
               'event_reminder',
               template.title,
-              template.message,
-              { 
-                event_id: event.id, 
-                event_title: event.title,
-                event_date: event.date,
-                event_time: event.time,
-                event_location: event.location,
-                action_url: `/dashboard`,
-                priority: 'high'
-              }
+              template.message
             )
           )
 
@@ -243,11 +203,7 @@ export class NotificationTriggers {
             user.id,
             type as any,
             title,
-            message,
-            { 
-              priority: 'normal',
-              bulk_notification: true
-            }
+            message
           )
         )
 
@@ -276,8 +232,7 @@ export class NotificationTriggers {
             reg.user_id,
             'event_cancelled',
             template.title,
-            template.message,
-            { event_id: eventId, event_title: eventTitle }
+            template.message
           )
         )
 
