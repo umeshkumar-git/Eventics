@@ -182,16 +182,26 @@ export class NotificationTriggers {
   // Send notification when user registers for event (INSTANT)
   static async onRegistrationConfirmed(userId: string, eventTitle: string, eventId: string, qrCode?: string) {
     try {
+      console.log('✅ onRegistrationConfirmed triggered')
+      console.log('User ID:', userId)
+      console.log('Event Title:', eventTitle)
+      console.log('Event ID:', eventId)
+      console.log('QR Code provided:', qrCode ? 'Yes' : 'No')
+      
       if (!supabaseAdmin) {
         console.error('❌ Supabase admin client not configured')
         return
       }
 
       // Get user and event details
+      console.log('📊 Fetching user and event details...')
       const [userResult, eventResult] = await Promise.all([
         supabaseAdmin.from('profiles').select('email, full_name').eq('id', userId).single(),
         supabaseAdmin.from('events').select('*').eq('id', eventId).single()
       ])
+
+      console.log('User data:', userResult.data ? 'Found' : 'Not found')
+      console.log('Event data:', eventResult.data ? 'Found' : 'Not found')
 
       const template = NotificationTemplates.registrationConfirmed(eventTitle)
       
@@ -209,10 +219,13 @@ export class NotificationTriggers {
         throw error
       }
 
-      console.log(`✅ INSTANT: Sent registration confirmation to user ${userId}`)
+      console.log(`✅ INSTANT: Sent in-app registration confirmation to user ${userId}`)
 
       // Send email confirmation
       if (userResult.data && eventResult.data && qrCode) {
+        console.log('📧 Preparing registration confirmation email...')
+        console.log('Recipient:', userResult.data.email)
+        
         const eventDate = new Date(eventResult.data.date).toLocaleDateString('en-US', { 
           weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
         })
@@ -226,11 +239,21 @@ export class NotificationTriggers {
           qrCode
         )
 
+        console.log('📤 Sending registration email...')
         EmailService.sendEmail({
           to: userResult.data.email,
           subject: emailTemplate.subject,
           html: emailTemplate.html
-        }).catch(err => console.error('❌ Error sending registration email:', err))
+        }).then(() => {
+          console.log('✅ Registration email sent successfully')
+        }).catch(err => {
+          console.error('❌ Error sending registration email:', err)
+        })
+      } else {
+        console.log('⚠️ Missing data for email:')
+        console.log('- User data:', userResult.data ? 'OK' : 'MISSING')
+        console.log('- Event data:', eventResult.data ? 'OK' : 'MISSING')
+        console.log('- QR Code:', qrCode ? 'OK' : 'MISSING')
       }
     } catch (error) {
       console.error('❌ Error sending registration confirmation notification:', error)
