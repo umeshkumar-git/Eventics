@@ -205,11 +205,20 @@ export default function AdminPage() {
     if (!selectedEvent) return
 
     try {
+      // Get session token
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      if (!session) {
+        alert('Session expired. Please log in again.')
+        return
+      }
+
       // Use API route to trigger notifications
       const response = await fetch(`/api/events/${selectedEvent.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
         },
         body: JSON.stringify(formData)
       })
@@ -232,11 +241,20 @@ export default function AdminPage() {
     if (!confirm('Are you sure you want to delete this event? All registered users will be notified.')) return
 
     try {
+      // Get session token
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      if (!session) {
+        alert('Session expired. Please log in again.')
+        return
+      }
+
       // Use API route to trigger notifications
       const response = await fetch(`/api/events/${eventId}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
         }
       })
 
