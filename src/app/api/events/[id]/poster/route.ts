@@ -34,8 +34,8 @@ export async function POST(
       return NextResponse.json({ error: validation.error }, { status: 400 })
     }
 
-    // Check if event exists
-    const { data: event, error: eventError } = await supabase
+    // Check if event exists using authenticated client
+    const { data: event, error: eventError } = await authResult.supabase
       .from('events')
       .select('id, poster_path')
       .eq('id', eventId)
@@ -53,8 +53,8 @@ export async function POST(
       authResult.supabase // Pass the authenticated client
     )
 
-    // Update event with poster info
-    const { error: updateError } = await supabase
+    // Update event with poster info using authenticated client
+    const { error: updateError } = await authResult.supabase
       .from('events')
       .update({
         poster_url: url,
@@ -101,8 +101,8 @@ export async function DELETE(
 
     const { id: eventId } = await params
 
-    // Get event with poster info
-    const { data: event, error: eventError } = await supabase
+    // Get event with poster info using authenticated client
+    const { data: event, error: eventError } = await authResult.supabase
       .from('events')
       .select('id, poster_path')
       .eq('id', eventId)
@@ -119,8 +119,8 @@ export async function DELETE(
     // Delete from storage using authenticated client
     await StorageService.deletePoster(event.poster_path, authResult.supabase)
 
-    // Update event to remove poster info
-    const { error: updateError } = await supabase
+    // Update event to remove poster info using authenticated client
+    const { error: updateError } = await authResult.supabase
       .from('events')
       .update({
         poster_url: null,

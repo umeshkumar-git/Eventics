@@ -178,6 +178,29 @@ export default function TestAuthPage() {
     }
   }
 
+  const testEventPosters = async () => {
+    setLoading(true)
+    try {
+      // Check which events have posters
+      const response = await fetch('/api/debug-event-posters')
+      
+      const data = await response.json()
+      setResult({ 
+        status: response.status,
+        data,
+        endpoint: 'event-posters-debug'
+      })
+      
+    } catch (error) {
+      setResult({ 
+        error: 'Event posters debug failed', 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const testDebugCookies = async () => {
     setLoading(true)
     try {
@@ -403,6 +426,9 @@ export default function TestAuthPage() {
               </Button>
               <Button onClick={testPosterUpload} disabled={loading}>
                 Debug Poster Upload
+              </Button>
+              <Button onClick={testEventPosters} disabled={loading} variant="outline">
+                Check Event Posters
               </Button>
             </div>
             
