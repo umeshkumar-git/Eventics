@@ -137,13 +137,12 @@ export function NotificationBell() {
           variant="ghost"
           size="sm"
           onClick={() => setIsOpen(!isOpen)}
-          className="relative"
+          className="relative text-white hover:bg-zinc-900"
         >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <Badge 
-              variant="destructive" 
-              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs bg-white text-black"
             >
               {unreadCount > 99 ? '99+' : unreadCount}
             </Badge>
@@ -152,17 +151,17 @@ export function NotificationBell() {
 
       {isOpen && (
         <div className="absolute right-0 top-full mt-2 w-80 z-50">
-          <Card>
+          <Card className="bg-zinc-900 border-zinc-800">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">Notifications</CardTitle>
+                <CardTitle className="text-lg text-white">Notifications</CardTitle>
                 <div className="flex items-center space-x-2">
                   {unreadCount > 0 && (
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={handleMarkAllAsRead}
-                      className="text-xs"
+                      className="text-xs text-gray-400 hover:text-white hover:bg-zinc-800"
                     >
                       <CheckCheck className="h-4 w-4 mr-1" />
                       Mark all read
@@ -172,6 +171,7 @@ export function NotificationBell() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsOpen(false)}
+                    className="text-gray-400 hover:text-white hover:bg-zinc-800"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -192,26 +192,26 @@ export function NotificationBell() {
                   {notifications.map((notification) => (
                     <div
                       key={notification.id}
-                      className={`p-4 border-b border-gray-100 hover:bg-gray-50 ${
-                        !notification.read ? 'bg-blue-50' : ''
+                      className={`p-4 border-b border-zinc-800 hover:bg-zinc-800 ${
+                        !notification.read ? 'bg-zinc-800' : ''
                       }`}
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-2">
                             <h4 className={`text-sm font-medium ${
-                              !notification.read ? 'text-blue-900' : 'text-gray-900'
+                              !notification.read ? 'text-white' : 'text-gray-400'
                             }`}>
                               {notification.title}
                             </h4>
                             {!notification.read && (
-                              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                              <div className="w-2 h-2 bg-white rounded-full"></div>
                             )}
                           </div>
-                          <p className="text-sm text-gray-600 mt-1">
+                          <p className="text-sm text-gray-500 mt-1">
                             {notification.message}
                           </p>
-                          <p className="text-xs text-gray-400 mt-2">
+                          <p className="text-xs text-gray-600 mt-2">
                             {formatTimeAgo(notification.created_at)}
                           </p>
                         </div>
@@ -221,7 +221,7 @@ export function NotificationBell() {
                               variant="ghost"
                               size="sm"
                               onClick={() => handleMarkAsRead(notification.id)}
-                              className="h-8 w-8 p-0"
+                              className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-zinc-700"
                             >
                               <Check className="h-4 w-4" />
                             </Button>
@@ -230,7 +230,7 @@ export function NotificationBell() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDelete(notification.id)}
-                            className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
+                            className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-zinc-700"
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -249,32 +249,32 @@ export function NotificationBell() {
       {/* Permission Prompt - only shows once */}
       {showPermissionPrompt && (
         <div className="fixed bottom-4 right-4 z-50 max-w-sm">
-          <Card className="shadow-lg border-blue-200">
+          <Card className="bg-zinc-900 border-zinc-800">
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center space-x-2">
-                  <Bell className="h-5 w-5 text-blue-600" />
-                  <CardTitle className="text-sm">Enable Notifications</CardTitle>
+                  <Bell className="h-5 w-5 text-white" />
+                  <CardTitle className="text-sm text-white">Enable Notifications</CardTitle>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handleDismissPrompt}
-                  className="h-6 w-6 p-0"
+                  className="h-6 w-6 p-0 text-gray-400 hover:text-white hover:bg-zinc-800"
                 >
                   <X className="h-4 w-4" />
                 </Button>
               </div>
             </CardHeader>
             <CardContent className="pt-0">
-              <CardDescription className="text-sm mb-4">
+              <CardDescription className="text-sm mb-4 text-gray-400">
                 Get notified about event updates, registrations, and important announcements.
               </CardDescription>
               <div className="flex space-x-2">
                 <Button 
                   onClick={handleEnableNotifications}
                   size="sm"
-                  className="flex-1"
+                  className="flex-1 bg-white text-black hover:bg-gray-200"
                 >
                   <CheckCheck className="w-4 h-4 mr-2" />
                   Enable
@@ -283,6 +283,7 @@ export function NotificationBell() {
                   variant="outline" 
                   onClick={handleDismissPrompt}
                   size="sm"
+                  className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
                 >
                   Not Now
                 </Button>

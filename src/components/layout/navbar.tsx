@@ -46,27 +46,36 @@ export function Navbar() {
   if (!user) return null
 
   return (
-    <nav className="bg-white shadow-sm border-b">
+    <nav className="bg-black border-b border-zinc-800 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           <div className="flex items-center">
-            <Link href="/dashboard" className="text-xl font-bold text-blue-600">
+            <Link href="/dashboard" className="text-2xl font-bold text-white hover:text-gray-300 transition-colors">
               Eventics
             </Link>
           </div>
           <div className="flex items-center space-x-4">
             <NotificationBell />
-            <span className="text-sm text-gray-700">
-              Welcome, {profile?.full_name || user.email}
+            <span className="text-sm text-gray-500 hidden sm:block">
+              {profile?.full_name || user.email}
             </span>
             {profile?.role === 'admin' && (
               <Link href="/admin">
-                <Button variant="outline" size="sm">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800"
+                >
                   Admin Panel
                 </Button>
               </Link>
             )}
-            <Button onClick={handleSignOut} variant="outline" size="sm">
+            <Button 
+              onClick={handleSignOut} 
+              variant="outline" 
+              size="sm"
+              className="bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800"
+            >
               Sign Out
             </Button>
           </div>

@@ -306,17 +306,22 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-black">
       <Navbar />
-      <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 flex justify-between items-center">
+      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-            <p className="mt-2 text-gray-600">Manage events and registrations</p>
+            <h1 className="text-4xl font-bold text-white mb-2">
+              Admin Dashboard
+            </h1>
+            <p className="text-gray-500 text-lg">Manage events and registrations</p>
           </div>
           <div className="flex space-x-4">
             <Link href="/admin/scanner">
-              <Button variant="outline">
+              <Button 
+                variant="outline"
+                className="bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800"
+              >
                 <QrCode className="w-4 h-4 mr-2" />
                 QR Scanner
               </Button>
@@ -324,80 +329,87 @@ export default function AdminPage() {
             <Button 
               variant="outline"
               onClick={() => setShowBulkNotifications(!showBulkNotifications)}
+              className="bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800"
             >
               <Send className="w-4 h-4 mr-2" />
               {showBulkNotifications ? 'Hide' : 'Bulk'} Notifications
             </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
-                <Button>
+                <Button className="bg-white text-black hover:bg-gray-200">
                   <Plus className="w-4 h-4 mr-2" />
                   Create Event
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="bg-black border-zinc-800 text-white">
                 <DialogHeader>
-                  <DialogTitle>Create New Event</DialogTitle>
-                  <DialogDescription>
+                  <DialogTitle className="text-2xl text-white">Create New Event</DialogTitle>
+                  <DialogDescription className="text-gray-500">
                     Fill in the details to create a new event.
                   </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleCreateEvent} className="space-y-4">
                   <div>
-                    <Label htmlFor="title">Title</Label>
+                    <Label htmlFor="title" className="text-gray-400">Title</Label>
                     <Input
                       id="title"
                       value={formData.title}
                       onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                       required
+                      className="bg-zinc-900 border-zinc-800 text-white"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="description">Description</Label>
+                    <Label htmlFor="description" className="text-gray-400">Description</Label>
                     <Textarea
                       id="description"
                       value={formData.description}
                       onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                       required
+                      className="bg-zinc-900 border-zinc-800 text-white"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="date">Date</Label>
+                      <Label htmlFor="date" className="text-gray-400">Date</Label>
                       <Input
                         id="date"
                         type="date"
                         value={formData.date}
                         onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
                         required
+                        className="bg-zinc-900 border-zinc-800 text-white"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="time">Time</Label>
+                      <Label htmlFor="time" className="text-gray-400">Time</Label>
                       <Input
                         id="time"
                         type="time"
                         value={formData.time}
                         onChange={(e) => setFormData(prev => ({ ...prev, time: e.target.value }))}
                         required
+                        className="bg-zinc-900 border-zinc-800 text-white"
                       />
                     </div>
                   </div>
                   <div>
-                    <Label htmlFor="location">Location</Label>
+                    <Label htmlFor="location" className="text-gray-400">Location</Label>
                     <Input
                       id="location"
                       value={formData.location}
                       onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
                       required
+                      className="bg-zinc-900 border-zinc-800 text-white"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="max_participants">Max Participants</Label>
+                    <Label htmlFor="max_participants" className="text-gray-400">Max Participants</Label>
                     <Input
                       id="max_participants"
                       type="number"
                       value={formData.max_participants}
+                      className="bg-zinc-900 border-zinc-800 text-white"
                       onChange={(e) => setFormData(prev => ({ ...prev, max_participants: parseInt(e.target.value) }))}
                       required
                     />
@@ -418,19 +430,20 @@ export default function AdminPage() {
 
         <div className="grid gap-6">
           {events.map((event) => (
-            <Card key={event.id}>
+            <Card key={event.id} className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 transition-all">
               <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle>{event.title}</CardTitle>
-                    <CardDescription>{event.description}</CardDescription>
+                <div className="flex justify-between items-start gap-4">
+                  <div className="flex-1">
+                    <CardTitle className="text-white text-xl mb-2">{event.title}</CardTitle>
+                    <CardDescription className="text-gray-500">{event.description}</CardDescription>
                   </div>
-                  <div className="flex space-x-2">
+                  <div className="flex space-x-2 flex-shrink-0">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openPosterDialog(event)}
                       title="Manage Poster"
+                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
                     >
                       <ImageIcon className="w-4 h-4" />
                     </Button>
@@ -438,6 +451,7 @@ export default function AdminPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => openAnalyticsDialog(event)}
+                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
                     >
                       <BarChart3 className="w-4 h-4" />
                     </Button>
@@ -445,6 +459,7 @@ export default function AdminPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => openEditDialog(event)}
+                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -452,6 +467,7 @@ export default function AdminPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleDeleteEvent(event.id)}
+                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
@@ -459,18 +475,18 @@ export default function AdminPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-400">
                   <div>
-                    <span className="font-medium">Date:</span> {new Date(event.date).toLocaleDateString()}
+                    <span className="font-medium text-white">Date:</span> {new Date(event.date).toLocaleDateString()}
                   </div>
                   <div>
-                    <span className="font-medium">Time:</span> {event.time}
+                    <span className="font-medium text-white">Time:</span> {event.time}
                   </div>
                   <div>
-                    <span className="font-medium">Location:</span> {event.location}
+                    <span className="font-medium text-white">Location:</span> {event.location}
                   </div>
                   <div>
-                    <span className="font-medium">Max Participants:</span> {event.max_participants}
+                    <span className="font-medium text-white">Max Participants:</span> {event.max_participants}
                   </div>
                 </div>
               </CardContent>
