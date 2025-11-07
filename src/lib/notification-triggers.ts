@@ -1,35 +1,46 @@
 // Automatic notification triggers for Eventics events
-import { NotificationService, NotificationTemplates } from './notifications'
-import { supabase } from './supabase'
+import { NotificationTemplates } from './notifications'
+import { supabase, supabaseAdmin } from './supabase'
 
 export class NotificationTriggers {
   // Send notification when new event is created (INSTANT)
   static async onEventCreated(eventId: string, eventTitle: string, createdBy: string) {
     try {
-      // Get all users except the creator (optimized query)
-      const { data: users } = await supabase
+      if (!supabaseAdmin) {
+        console.error('❌ Supabase admin client not configured')
+        return
+      }
+
+      // Get all users except the creator (optimized query) - use admin client
+      const { data: users, error: usersError } = await supabaseAdmin
         .from('profiles')
         .select('id')
         .neq('id', createdBy)
         .limit(1000) // Prevent overwhelming the system
 
+      if (usersError) {
+        console.error('❌ Error fetching users:', usersError)
+        throw usersError
+      }
+
       if (users && users.length > 0) {
         const template = NotificationTemplates.eventCreated(eventTitle)
         
-        // Batch notifications for better performance
-        const batchSize = 50
-        for (let i = 0; i < users.length; i += batchSize) {
-          const batch = users.slice(i, i + batchSize)
-          const promises = batch.map((user: any) =>
-            NotificationService.create(
-              user.id,
-              'event_created',
-              template.title,
-              template.message
-            )
-          )
+        // Create all notifications at once using admin client
+        const notifications = users.map(user => ({
+          user_id: user.id,
+          type: 'event_created',
+          title: template.title,
+          message: template.message
+        }))
 
-          await Promise.all(promises)
+        const { error: insertError } = await supabaseAdmin
+          .from('notifications')
+          .insert(notifications)
+
+        if (insertError) {
+          console.error('❌ Error inserting notifications:', insertError)
+          throw insertError
         }
         
         console.log(`✅ INSTANT: Sent event creation notifications to ${users.length} users`)
@@ -42,27 +53,42 @@ export class NotificationTriggers {
   // Send notification when event details are updated (INSTANT)
   static async onEventUpdated(eventId: string, eventTitle: string, changes: string[], createdBy: string) {
     try {
+      if (!supabaseAdmin) {
+        console.error('❌ Supabase admin client not configured')
+        return
+      }
+
       // Get all registered users for this event (optimized)
-      const { data: registrations } = await supabase
+      const { data: registrations, error: regError } = await supabaseAdmin
         .from('registrations')
         .select('user_id')
         .eq('event_id', eventId)
+
+      if (regError) {
+        console.error('❌ Error fetching registrations:', regError)
+        throw regError
+      }
 
       if (registrations && registrations.length > 0) {
         const changesList = changes.join(', ')
         const template = NotificationTemplates.eventUpdated(eventTitle, changesList)
         
-        // Send notification to all registered users instantly
-        const promises = registrations.map((reg: any) =>
-          NotificationService.create(
-            reg.user_id,
-            'event_updated',
-            template.title,
-            template.message
-          )
-        )
+        const notifications = registrations.map(reg => ({
+          user_id: reg.user_id,
+          type: 'event_updated',
+          title: template.title,
+          message: template.message
+        }))
 
-        await Promise.all(promises)
+        const { error: insertError } = await supabaseAdmin
+          .from('notifications')
+          .insert(notifications)
+
+        if (insertError) {
+          console.error('❌ Error inserting notifications:', insertError)
+          throw insertError
+        }
+
         console.log(`✅ INSTANT: Sent event update notifications to ${registrations.length} registered users`)
       }
     } catch (error) {
@@ -73,14 +99,26 @@ export class NotificationTriggers {
   // Send notification when user registers for event (INSTANT)
   static async onRegistrationConfirmed(userId: string, eventTitle: string, eventId: string) {
     try {
+      if (!supabaseAdmin) {
+        console.error('❌ Supabase admin client not configured')
+        return
+      }
+
       const template = NotificationTemplates.registrationConfirmed(eventTitle)
       
-      await NotificationService.create(
-        userId,
-        'registration_confirmed',
-        template.title,
-        template.message
-      )
+      const { error } = await supabaseAdmin
+        .from('notifications')
+        .insert({
+          user_id: userId,
+          type: 'registration_confirmed',
+          title: template.title,
+          message: template.message
+        })
+
+      if (error) {
+        console.error('❌ Error inserting notification:', error)
+        throw error
+      }
 
       console.log(`✅ INSTANT: Sent registration confirmation to user ${userId}`)
     } catch (error) {
@@ -91,14 +129,26 @@ export class NotificationTriggers {
   // Send notification when attendance is marked (INSTANT)
   static async onAttendanceMarked(userId: string, eventTitle: string, eventId: string) {
     try {
+      if (!supabaseAdmin) {
+        console.error('❌ Supabase admin client not configured')
+        return
+      }
+
       const template = NotificationTemplates.attendanceMarked(eventTitle)
       
-      await NotificationService.create(
-        userId,
-        'attendance_marked',
-        template.title,
-        template.message
-      )
+      const { error } = await supabaseAdmin
+        .from('notifications')
+        .insert({
+          user_id: userId,
+          type: 'attendance_marked',
+          title: template.title,
+          message: template.message
+        })
+
+      if (error) {
+        console.error('❌ Error inserting notification:', error)
+        throw error
+      }
 
       // Trigger certificate ready notification instantly (no delay needed)
       await NotificationTriggers.onCertificateReady(userId, eventTitle, eventId)
@@ -112,14 +162,26 @@ export class NotificationTriggers {
   // Send notification when certificate is ready (INSTANT)
   static async onCertificateReady(userId: string, eventTitle: string, eventId: string) {
     try {
+      if (!supabaseAdmin) {
+        console.error('❌ Supabase admin client not configured')
+        return
+      }
+
       const template = NotificationTemplates.certificateReady(eventTitle)
       
-      await NotificationService.create(
-        userId,
-        'certificate_ready',
-        template.title,
-        template.message
-      )
+      const { error } = await supabaseAdmin
+        .from('notifications')
+        .insert({
+          user_id: userId,
+          type: 'certificate_ready',
+          title: template.title,
+          message: template.message
+        })
+
+      if (error) {
+        console.error('❌ Error inserting notification:', error)
+        throw error
+      }
 
       console.log(`✅ INSTANT: Certificate ready notification sent to user ${userId}`)
     } catch (error) {
@@ -130,13 +192,18 @@ export class NotificationTriggers {
   // Send event reminder notifications (run daily via cron)
   static async sendEventReminders() {
     try {
+      if (!supabaseAdmin) {
+        console.error('❌ Supabase admin client not configured')
+        return
+      }
+
       // Get events happening tomorrow
       const tomorrow = new Date()
       tomorrow.setDate(tomorrow.getDate() + 1)
       const tomorrowStr = tomorrow.toISOString().split('T')[0]
       
       // Get events happening in the next 24 hours
-      const { data: upcomingEvents } = await supabase
+      const { data: upcomingEvents } = await supabaseAdmin
         .from('events')
         .select(`
           id,
@@ -157,17 +224,22 @@ export class NotificationTriggers {
           const template = NotificationTemplates.eventReminder(event.title, '24 hours')
           
           // Send reminder to all registered users who haven't attended
-          const promises = event.registrations.map((reg: any) =>
-            NotificationService.create(
-              reg.user_id,
-              'event_reminder',
-              template.title,
-              template.message
-            )
-          )
+          const notifications = event.registrations.map((reg: any) => ({
+            user_id: reg.user_id,
+            type: 'event_reminder',
+            title: template.title,
+            message: template.message
+          }))
 
-          await Promise.all(promises)
-          console.log(`Sent reminders for event: ${event.title} to ${event.registrations.length} users`)
+          const { error } = await supabaseAdmin
+            .from('notifications')
+            .insert(notifications)
+
+          if (error) {
+            console.error(`❌ Error inserting reminders for event ${event.title}:`, error)
+          } else {
+            console.log(`Sent reminders for event: ${event.title} to ${event.registrations.length} users`)
+          }
         }
       }
 
@@ -183,11 +255,16 @@ export class NotificationTriggers {
   static async sendBulkNotification(
     title: string, 
     message: string, 
-    type: 'announcement' | 'maintenance' | 'update' = 'announcement',
+    type: 'event_reminder' | 'event_created' | 'event_updated' = 'event_reminder',
     excludeUserIds: string[] = []
   ) {
     try {
-      let query = supabase
+      if (!supabaseAdmin) {
+        console.error('❌ Supabase admin client not configured')
+        return
+      }
+
+      let query = supabaseAdmin
         .from('profiles')
         .select('id')
 
@@ -195,19 +272,30 @@ export class NotificationTriggers {
         query = query.not('id', 'in', `(${excludeUserIds.join(',')})`)
       }
 
-      const { data: users } = await query
+      const { data: users, error: usersError } = await query
+
+      if (usersError) {
+        console.error('❌ Error fetching users:', usersError)
+        throw usersError
+      }
 
       if (users && users.length > 0) {
-        const promises = users.map((user: any) =>
-          NotificationService.create(
-            user.id,
-            type as any,
-            title,
-            message
-          )
-        )
+        const notifications = users.map(user => ({
+          user_id: user.id,
+          type,
+          title,
+          message
+        }))
 
-        await Promise.all(promises)
+        const { error: insertError } = await supabaseAdmin
+          .from('notifications')
+          .insert(notifications)
+
+        if (insertError) {
+          console.error('❌ Error inserting notifications:', insertError)
+          throw insertError
+        }
+
         console.log(`Sent bulk notification to ${users.length} users`)
       }
     } catch (error) {
@@ -218,25 +306,41 @@ export class NotificationTriggers {
   // Send notification when event is cancelled
   static async onEventCancelled(eventId: string, eventTitle: string) {
     try {
+      if (!supabaseAdmin) {
+        console.error('❌ Supabase admin client not configured')
+        return
+      }
+
       // Get all registered users for this event
-      const { data: registrations } = await supabase
+      const { data: registrations, error: regError } = await supabaseAdmin
         .from('registrations')
         .select('user_id')
         .eq('event_id', eventId)
 
-      if (registrations) {
+      if (regError) {
+        console.error('❌ Error fetching registrations:', regError)
+        throw regError
+      }
+
+      if (registrations && registrations.length > 0) {
         const template = NotificationTemplates.eventCancelled(eventTitle)
         
-        const promises = registrations.map((reg: any) =>
-          NotificationService.create(
-            reg.user_id,
-            'event_cancelled',
-            template.title,
-            template.message
-          )
-        )
+        const notifications = registrations.map(reg => ({
+          user_id: reg.user_id,
+          type: 'event_cancelled',
+          title: template.title,
+          message: template.message
+        }))
 
-        await Promise.all(promises)
+        const { error: insertError } = await supabaseAdmin
+          .from('notifications')
+          .insert(notifications)
+
+        if (insertError) {
+          console.error('❌ Error inserting notifications:', insertError)
+          throw insertError
+        }
+
         console.log(`Sent event cancellation notifications to ${registrations.length} users`)
       }
     } catch (error) {
