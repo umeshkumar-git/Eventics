@@ -50,12 +50,18 @@ NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
-4. Run the development server:
+4. Set up the database:
+Follow the instructions in `DATABASE-SETUP.md` to:
+- Create the storage bucket
+- Run the complete database schema (`database-schema.sql`)
+- Create your first admin user
+
+5. Run the development server:
 ```bash
 npm run dev
 ```
 
-5. Open [http://localhost:3000](http://localhost:3000)
+6. Open [http://localhost:3000](http://localhost:3000)
 
 ## Project Structure
 
@@ -111,6 +117,8 @@ The application uses Supabase with the following main tables:
 - `events` - Event information
 - `registrations` - Event registrations
 - `notifications` - User notifications
+
+See `database-schema.sql` for the complete schema (includes storage setup) and `DATABASE-SETUP.md` for setup instructions.
 
 ## Deployment
 
