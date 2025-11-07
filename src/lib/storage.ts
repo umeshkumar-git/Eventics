@@ -1,20 +1,30 @@
 import { supabase } from './supabase'
+import { SupabaseClient } from '@supabase/supabase-js'
 
 export class StorageService {
   private static BUCKET_NAME = 'event-posters'
 
   /**
    * Upload a poster image to Supabase storage
+   * @param file - The file to upload
+   * @param eventId - The event ID for naming
+   * @param authenticatedClient - Optional authenticated Supabase client (required for RLS)
    */
-  static async uploadPoster(file: File, eventId: string): Promise<{ url: string; path: string }> {
+  static async uploadPoster(
+    file: File, 
+    eventId: string, 
+    authenticatedClient?: SupabaseClient
+  ): Promise<{ url: string; path: string }> {
     try {
+      const client = authenticatedClient || supabase
+      
       // Generate unique filename
       const fileExt = file.name.split('.').pop()
       const fileName = `${eventId}-${Date.now()}.${fileExt}`
       const filePath = `posters/${fileName}`
 
       // Upload file to storage
-      const { data, error } = await supabase.storage
+      const { data, error } = await client.storage
         .from(this.BUCKET_NAME)
         .upload(filePath, file, {
           cacheControl: '3600',
@@ -26,7 +36,7 @@ export class StorageService {
       }
 
       // Get public URL
-      const { data: urlData } = supabase.storage
+      const { data: urlData } = client.storage
         .from(this.BUCKET_NAME)
         .getPublicUrl(filePath)
 
@@ -42,10 +52,14 @@ export class StorageService {
 
   /**
    * Delete a poster from storage
+   * @param filePath - The path to the file to delete
+   * @param authenticatedClient - Optional authenticated Supabase client (required for RLS)
    */
-  static async deletePoster(filePath: string): Promise<void> {
+  static async deletePoster(filePath: string, authenticatedClient?: SupabaseClient): Promise<void> {
     try {
-      const { error } = await supabase.storage
+      const client = authenticatedClient || supabase
+      
+      const { error } = await client.storage
         .from(this.BUCKET_NAME)
         .remove([filePath])
 
@@ -60,16 +74,25 @@ export class StorageService {
 
   /**
    * Update poster - delete old and upload new
+   * @param file - The new file to upload
+   * @param eventId - The event ID for naming
+   * @param oldPath - Optional path to old file to delete
+   * @param authenticatedClient - Optional authenticated Supabase client (required for RLS)
    */
-  static async updatePoster(file: File, eventId: string, oldPath?: string): Promise<{ url: string; path: string }> {
+  static async updatePoster(
+    file: File, 
+    eventId: string, 
+    oldPath?: string,
+    authenticatedClient?: SupabaseClient
+  ): Promise<{ url: string; path: string }> {
     try {
       // Delete old poster if exists
       if (oldPath) {
-        await this.deletePoster(oldPath)
+        await this.deletePoster(oldPath, authenticatedClient)
       }
 
       // Upload new poster
-      return await this.uploadPoster(file, eventId)
+      return await this.uploadPoster(file, eventId, authenticatedClient)
     } catch (error) {
       console.error('Error updating poster:', error)
       throw error

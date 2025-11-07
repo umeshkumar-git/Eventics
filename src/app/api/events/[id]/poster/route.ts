@@ -45,8 +45,13 @@ export async function POST(
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
     }
 
-    // Upload new poster
-    const { url, path } = await StorageService.updatePoster(file, eventId, event.poster_path || undefined)
+    // Upload new poster using the authenticated client
+    const { url, path } = await StorageService.updatePoster(
+      file, 
+      eventId, 
+      event.poster_path || undefined,
+      authResult.supabase // Pass the authenticated client
+    )
 
     // Update event with poster info
     const { error: updateError } = await supabase
@@ -60,7 +65,7 @@ export async function POST(
 
     if (updateError) {
       // If database update fails, clean up uploaded file
-      await StorageService.deletePoster(path)
+      await StorageService.deletePoster(path, authResult.supabase)
       throw updateError
     }
 
@@ -111,8 +116,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'No poster to delete' }, { status: 400 })
     }
 
-    // Delete from storage
-    await StorageService.deletePoster(event.poster_path)
+    // Delete from storage using authenticated client
+    await StorageService.deletePoster(event.poster_path, authResult.supabase)
 
     // Update event to remove poster info
     const { error: updateError } = await supabase

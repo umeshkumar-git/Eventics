@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     // Step 5: Test upload
     console.log('Step 5: Testing upload...')
     try {
-      const { url, path } = await StorageService.uploadPoster(file, eventId)
+      const { url, path } = await StorageService.uploadPoster(file, eventId, authResult.supabase)
       console.log('Upload successful:', { url, path })
       
       return NextResponse.json({
