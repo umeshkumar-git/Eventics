@@ -300,6 +300,115 @@ export class EmailTemplates {
     }
   }
 
+  static eventUpdated(userName: string, eventTitle: string, changes: string, eventDate: string, eventTime: string, eventLocation: string) {
+    return {
+      subject: `📝 Event Updated: ${eventTitle}`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #ff9800; color: #fff; padding: 20px; text-align: center; }
+            .content { background: #f9f9f9; padding: 30px; border-radius: 8px; margin-top: 20px; }
+            .event-details { background: #fff; padding: 20px; border-radius: 8px; margin: 20px 0; }
+            .detail-row { margin: 10px 0; }
+            .label { font-weight: bold; color: #666; }
+            .changes-box { background: #fff3cd; border-left: 4px solid #ff9800; padding: 15px; margin: 20px 0; }
+            .button { display: inline-block; background: #000; color: #fff; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin-top: 20px; }
+            .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>📝 Event Updated</h1>
+            </div>
+            <div class="content">
+              <p>Hi ${userName},</p>
+              
+              <div class="changes-box">
+                <strong>Important Update!</strong><br>
+                The event <strong>"${eventTitle}"</strong> has been updated.<br><br>
+                <strong>Changes:</strong> ${changes}
+              </div>
+              
+              <h3>Updated Event Details:</h3>
+              <div class="event-details">
+                <div class="detail-row">
+                  <span class="label">📅 Date:</span> ${eventDate}
+                </div>
+                <div class="detail-row">
+                  <span class="label">🕐 Time:</span> ${eventTime}
+                </div>
+                <div class="detail-row">
+                  <span class="label">📍 Location:</span> ${eventLocation}
+                </div>
+              </div>
+              
+              <p>Please make note of these changes. We look forward to seeing you at the event!</p>
+              
+              <a href="https://eventics.vercel.app/dashboard" class="button">View Event Details</a>
+            </div>
+            <div class="footer">
+              <p>If you have any questions, please contact us.</p>
+              <p>© ${new Date().getFullYear()} Eventics. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    }
+  }
+
+  static eventCancelled(userName: string, eventTitle: string) {
+    return {
+      subject: `❌ Event Cancelled: ${eventTitle}`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #dc3545; color: #fff; padding: 20px; text-align: center; }
+            .content { background: #f9f9f9; padding: 30px; border-radius: 8px; margin-top: 20px; }
+            .cancel-box { background: #f8d7da; border-left: 4px solid #dc3545; padding: 15px; margin: 20px 0; color: #721c24; }
+            .button { display: inline-block; background: #000; color: #fff; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin-top: 20px; }
+            .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>❌ Event Cancelled</h1>
+            </div>
+            <div class="content">
+              <p>Hi ${userName},</p>
+              
+              <div class="cancel-box">
+                <strong>We're sorry to inform you that the following event has been cancelled:</strong><br><br>
+                <strong>"${eventTitle}"</strong>
+              </div>
+              
+              <p>We apologize for any inconvenience this may cause. Your registration has been automatically cancelled, and no further action is required from you.</p>
+              
+              <p>We'll notify you if the event is rescheduled or if there are any new events you might be interested in.</p>
+              
+              <a href="https://eventics.vercel.app/dashboard" class="button">Browse Other Events</a>
+            </div>
+            <div class="footer">
+              <p>Thank you for your understanding.</p>
+              <p>© ${new Date().getFullYear()} Eventics. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    }
+  }
+
   static certificateReady(userName: string, eventTitle: string) {
     return {
       subject: `🏆 Your Certificate is Ready: ${eventTitle}`,
