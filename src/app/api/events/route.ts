@@ -40,10 +40,17 @@ export async function POST(request: NextRequest) {
 
     // Send notifications to all users about the new event
     try {
+      console.log('🔔 Attempting to send event creation notifications...')
+      console.log('Event ID:', data.id)
+      console.log('Event Title:', data.title)
+      console.log('Created By:', created_by)
+      
       const { NotificationTriggers } = await import('@/lib/notification-triggers')
       await NotificationTriggers.onEventCreated(data.id, data.title, created_by)
+      
+      console.log('✅ Event creation notification trigger completed')
     } catch (notificationError) {
-      console.error('Error sending event creation notifications:', notificationError)
+      console.error('❌ Error sending event creation notifications:', notificationError)
       // Don't fail the event creation if notifications fail
     }
 
