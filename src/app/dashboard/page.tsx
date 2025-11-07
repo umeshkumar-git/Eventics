@@ -205,24 +205,24 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
+      <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mb-4"></div>
-          <p className="text-gray-400 text-lg">Loading events...</p>
+          <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-white mb-4"></div>
+          <p className="text-gray-500 text-lg">Loading events...</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+    <div className="min-h-screen bg-black">
       <Navbar />
       <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <div className="mb-10">
-          <h1 className="text-4xl font-bold text-white mb-2 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+          <h1 className="text-4xl font-bold text-white mb-2">
             Event Dashboard
           </h1>
-          <p className="text-gray-400 text-lg">Discover and register for upcoming events</p>
+          <p className="text-gray-500 text-lg">Discover and register for upcoming events</p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -233,37 +233,36 @@ export default function Dashboard() {
             return (
               <Card 
                 key={event.id} 
-                className="bg-gray-800/50 border-gray-700 hover:bg-gray-800/70 hover:border-blue-500/50 transition-all duration-300 cursor-pointer backdrop-blur-sm group"
+                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 transition-all duration-200 cursor-pointer group"
                 onClick={() => {
                   setSelectedEvent(event)
                   setIsEventDialogOpen(true)
                 }}
               >
                 {event.poster_url && (
-                  <div className="relative h-48 w-full overflow-hidden bg-gray-900">
+                  <div className="relative h-48 w-full overflow-hidden bg-black">
                     <Image
                       src={event.poster_url}
                       alt={`${event.title} poster`}
                       fill
-                      className="object-cover rounded-t-lg group-hover:scale-105 transition-transform duration-300"
+                      className="object-cover rounded-t-lg group-hover:opacity-90 transition-opacity duration-200"
                       unoptimized
                       onError={(e) => {
                         console.error('Image load error:', event.poster_url)
                         e.currentTarget.style.display = 'none'
                       }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent opacity-60" />
                   </div>
                 )}
                 <CardHeader>
                   <div className="flex justify-between items-start gap-2">
-                    <CardTitle className="text-xl text-white group-hover:text-blue-400 transition-colors">
+                    <CardTitle className="text-xl text-white">
                       {event.title}
                     </CardTitle>
                     {registered && (
                       <Badge 
                         variant={registration?.attended ? 'default' : 'secondary'}
-                        className={registration?.attended ? 'bg-green-500/20 text-green-400 border-green-500/50' : 'bg-blue-500/20 text-blue-400 border-blue-500/50'}
+                        className={registration?.attended ? 'bg-white text-black' : 'bg-zinc-800 text-white border-zinc-700'}
                       >
                         {registration?.attended ? 'Attended' : 'Registered'}
                       </Badge>
@@ -273,32 +272,32 @@ export default function Dashboard() {
                 <CardContent>
                   <div className="space-y-3">
                     <div className="flex items-center text-sm text-gray-400">
-                      <Calendar className="w-4 h-4 mr-2 text-blue-400" />
+                      <Calendar className="w-4 h-4 mr-2 text-gray-500" />
                       {new Date(event.date).toLocaleDateString()}
                     </div>
                     <div className="flex items-center text-sm text-gray-400">
-                      <Clock className="w-4 h-4 mr-2 text-purple-400" />
+                      <Clock className="w-4 h-4 mr-2 text-gray-500" />
                       {event.time}
                     </div>
                     <div className="flex items-center text-sm text-gray-400">
-                      <MapPin className="w-4 h-4 mr-2 text-pink-400" />
+                      <MapPin className="w-4 h-4 mr-2 text-gray-500" />
                       {event.location}
                     </div>
                     <div className="flex items-center text-sm text-gray-400">
-                      <Users className="w-4 h-4 mr-2 text-green-400" />
+                      <Users className="w-4 h-4 mr-2 text-gray-500" />
                       Max {event.max_participants} participants
                     </div>
                   </div>
 
                   <div className="mt-6">
                     {userProfile?.role === 'admin' ? (
-                      <div className="text-center p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-                        <p className="text-sm text-blue-400 font-medium">Admin View</p>
-                        <p className="text-xs text-blue-300/70 mt-1">Admins manage events but cannot register as participants</p>
+                      <div className="text-center p-4 bg-zinc-800 border border-zinc-700 rounded-lg">
+                        <p className="text-sm text-white font-medium">Admin View</p>
+                        <p className="text-xs text-gray-500 mt-1">Admins manage events but cannot register as participants</p>
                       </div>
                     ) : registered ? (
                       <div className="space-y-3">
-                        <Button disabled className="w-full bg-gray-700 text-gray-400 cursor-not-allowed">
+                        <Button disabled className="w-full bg-zinc-800 text-gray-500 cursor-not-allowed border border-zinc-700">
                           Already Registered
                         </Button>
                         {registration && (
@@ -332,7 +331,7 @@ export default function Dashboard() {
                           e.stopPropagation()
                           handleRegister(event.id)
                         }}
-                        className="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold shadow-lg shadow-blue-500/50"
+                        className="w-full bg-white text-black hover:bg-gray-200 font-medium"
                       >
                         Register for Event
                       </Button>
@@ -346,9 +345,9 @@ export default function Dashboard() {
 
         {events.length === 0 && (
           <div className="text-center py-16">
-            <div className="inline-block p-8 bg-gray-800/50 border border-gray-700 rounded-2xl backdrop-blur-sm">
+            <div className="inline-block p-8 bg-zinc-900 border border-zinc-800 rounded-lg">
               <p className="text-gray-400 text-lg">No events available at the moment.</p>
-              <p className="text-gray-500 text-sm mt-2">Check back soon for exciting events!</p>
+              <p className="text-gray-600 text-sm mt-2">Check back soon for exciting events!</p>
             </div>
           </div>
         )}
@@ -356,17 +355,17 @@ export default function Dashboard() {
 
       {/* Event Details Dialog */}
       <Dialog open={isEventDialogOpen} onOpenChange={setIsEventDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-gray-900 border-gray-700 text-white">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-black border-zinc-800 text-white">
           {selectedEvent && (
             <>
               <DialogHeader>
-                <DialogTitle className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+                <DialogTitle className="text-3xl font-bold text-white">
                   {selectedEvent.title}
                 </DialogTitle>
               </DialogHeader>
               
               {selectedEvent.poster_url && (
-                <div className="relative h-72 w-full overflow-hidden rounded-xl border border-gray-700">
+                <div className="relative h-72 w-full overflow-hidden rounded-lg border border-zinc-800">
                   <Image
                     src={selectedEvent.poster_url}
                     alt={`${selectedEvent.title} poster`}
@@ -374,48 +373,47 @@ export default function Dashboard() {
                     className="object-cover"
                     unoptimized
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent opacity-40" />
                 </div>
               )}
 
               <div className="space-y-6">
-                <div className="bg-gray-800/50 p-4 rounded-lg border border-gray-700">
-                  <h3 className="font-semibold text-lg mb-3 text-blue-400">Description</h3>
-                  <p className="text-gray-300 whitespace-pre-wrap leading-relaxed">{selectedEvent.description}</p>
+                <div className="bg-zinc-900 p-4 rounded-lg border border-zinc-800">
+                  <h3 className="font-semibold text-lg mb-3 text-white">Description</h3>
+                  <p className="text-gray-400 whitespace-pre-wrap leading-relaxed">{selectedEvent.description}</p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 p-4 bg-gray-800/30 rounded-lg border border-gray-700">
-                  <div className="flex items-center text-sm text-gray-300">
-                    <Calendar className="w-5 h-5 mr-3 text-blue-400" />
+                <div className="grid grid-cols-2 gap-4 p-4 bg-zinc-900 rounded-lg border border-zinc-800">
+                  <div className="flex items-center text-sm text-gray-400">
+                    <Calendar className="w-5 h-5 mr-3 text-gray-500" />
                     <span>{new Date(selectedEvent.date).toLocaleDateString()}</span>
                   </div>
-                  <div className="flex items-center text-sm text-gray-300">
-                    <Clock className="w-5 h-5 mr-3 text-purple-400" />
+                  <div className="flex items-center text-sm text-gray-400">
+                    <Clock className="w-5 h-5 mr-3 text-gray-500" />
                     <span>{selectedEvent.time}</span>
                   </div>
-                  <div className="flex items-center text-sm text-gray-300">
-                    <MapPin className="w-5 h-5 mr-3 text-pink-400" />
+                  <div className="flex items-center text-sm text-gray-400">
+                    <MapPin className="w-5 h-5 mr-3 text-gray-500" />
                     <span>{selectedEvent.location}</span>
                   </div>
-                  <div className="flex items-center text-sm text-gray-300">
-                    <Users className="w-5 h-5 mr-3 text-green-400" />
+                  <div className="flex items-center text-sm text-gray-400">
+                    <Users className="w-5 h-5 mr-3 text-gray-500" />
                     <span>Max {selectedEvent.max_participants} participants</span>
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-gray-700">
+                <div className="pt-4 border-t border-zinc-800">
                   {userProfile?.role === 'admin' ? (
-                    <div className="text-center p-6 bg-blue-500/10 border border-blue-500/30 rounded-xl">
-                      <p className="text-sm text-blue-400 font-medium">Admin View</p>
-                      <p className="text-xs text-blue-300/70 mt-2">Admins manage events but cannot register as participants</p>
+                    <div className="text-center p-6 bg-zinc-900 border border-zinc-800 rounded-lg">
+                      <p className="text-sm text-white font-medium">Admin View</p>
+                      <p className="text-xs text-gray-500 mt-2">Admins manage events but cannot register as participants</p>
                     </div>
                   ) : isRegistered(selectedEvent.id) ? (
                     <div className="space-y-4">
                       {getRegistration(selectedEvent.id)?.attended ? (
                         <div className="space-y-4">
-                          <div className="text-center p-6 bg-green-500/10 border border-green-500/30 rounded-xl">
-                            <Badge className="mb-3 bg-green-500/20 text-green-400 border-green-500/50">Attended</Badge>
-                            <p className="text-sm text-green-400">You have attended this event</p>
+                          <div className="text-center p-6 bg-zinc-900 border border-zinc-800 rounded-lg">
+                            <Badge className="mb-3 bg-white text-black">Attended</Badge>
+                            <p className="text-sm text-gray-400">You have attended this event</p>
                           </div>
                           {getRegistration(selectedEvent.id) && (
                             <CertificateDownload
@@ -429,12 +427,12 @@ export default function Dashboard() {
                           )}
                         </div>
                       ) : (
-                        <div className="text-center p-6 bg-blue-500/10 border border-blue-500/30 rounded-xl">
-                          <Badge className="mb-3 bg-blue-500/20 text-blue-400 border-blue-500/50">Registered</Badge>
-                          <p className="text-sm text-blue-400 mb-4">You are registered for this event</p>
+                        <div className="text-center p-6 bg-zinc-900 border border-zinc-800 rounded-lg">
+                          <Badge className="mb-3 bg-zinc-800 text-white border-zinc-700">Registered</Badge>
+                          <p className="text-sm text-gray-400 mb-4">You are registered for this event</p>
                           <div className="flex justify-center">
-                            <div className="bg-gray-800 p-4 rounded-lg border border-gray-700">
-                              <p className="text-xs text-gray-400 mb-2">Your QR Code:</p>
+                            <div className="bg-black p-4 rounded-lg border border-zinc-800">
+                              <p className="text-xs text-gray-500 mb-2">Your QR Code:</p>
                               <div dangerouslySetInnerHTML={{ __html: getRegistration(selectedEvent.id)?.qr_code || '' }} />
                             </div>
                           </div>
@@ -443,7 +441,7 @@ export default function Dashboard() {
                     </div>
                   ) : (
                     <Button 
-                      className="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-semibold py-6 text-lg shadow-lg shadow-blue-500/50"
+                      className="w-full bg-white text-black hover:bg-gray-200 font-medium py-6 text-lg"
                       onClick={(e) => {
                         e.stopPropagation()
                         handleRegister(selectedEvent.id)
