@@ -60,6 +60,10 @@ export async function PUT(
     console.log('✅ Event updated successfully')
 
     // Detect what changed and send notifications
+    console.log('🔍 Comparing events for changes...')
+    console.log('Original:', { date: originalEvent.date, time: originalEvent.time, location: originalEvent.location, title: originalEvent.title })
+    console.log('Updated:', { date: updatedEvent.date, time: updatedEvent.time, location: updatedEvent.location, title: updatedEvent.title })
+    
     const changes: string[] = []
     if (originalEvent.date !== updatedEvent.date) {
       changes.push(`Date changed to ${new Date(updatedEvent.date).toLocaleDateString()}`)
@@ -74,8 +78,11 @@ export async function PUT(
       changes.push(`Title changed to "${updatedEvent.title}"`)
     }
 
+    console.log('📋 Detected changes:', changes)
+
     // Send notifications if there are significant changes
     if (changes.length > 0) {
+      console.log('📧 Triggering notification for', changes.length, 'changes')
       try {
         await NotificationTriggers.onEventUpdated(
           id,
@@ -83,10 +90,13 @@ export async function PUT(
           changes,
           updatedEvent.created_by
         )
+        console.log('✅ Notification trigger completed')
       } catch (notificationError) {
-        console.error('Error sending update notifications:', notificationError)
+        console.error('❌ Error sending update notifications:', notificationError)
         // Don't fail the update if notifications fail
       }
+    } else {
+      console.log('ℹ️ No significant changes detected, skipping notifications')
     }
 
     return NextResponse.json(updatedEvent)

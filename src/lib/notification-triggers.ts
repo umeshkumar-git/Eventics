@@ -121,6 +121,8 @@ export class NotificationTriggers {
         throw regError
       }
 
+      console.log(`📊 Found ${registrations?.length || 0} registered users for event update`)
+
       if (registrations && registrations.length > 0) {
         const changesList = changes.join(', ')
         const template = NotificationTemplates.eventUpdated(eventTitle, changesList)
@@ -440,6 +442,8 @@ export class NotificationTriggers {
         console.error('❌ Error fetching registrations:', regError)
         throw regError
       }
+
+      console.log(`📊 Found ${registrations?.length || 0} registered users for event cancellation`)
 
       if (registrations && registrations.length > 0) {
         const template = NotificationTemplates.eventCancelled(eventTitle)
