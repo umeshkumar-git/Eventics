@@ -16,11 +16,15 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
         layout: 'landscape',
         margins: { top: 50, bottom: 50, left: 50, right: 50 }
       })
+      
       const chunks: Uint8Array[] = []
 
       doc.on('data', (chunk: Uint8Array) => chunks.push(chunk))
       doc.on('end', () => resolve(Buffer.concat(chunks)))
       doc.on('error', (err: Error) => reject(err))
+      
+      // Use Courier font which is a standard PDF font (doesn't need external files)
+      doc.font('Courier')
 
       const pageWidth = doc.page.width
       const pageHeight = doc.page.height
