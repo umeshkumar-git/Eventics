@@ -75,11 +75,11 @@ export function Navbar() {
   if (!user) return null
 
   return (
-    <nav className="bg-gradient-to-r from-zinc-950 via-zinc-900 to-zinc-950 border-b border-zinc-800/50 backdrop-blur-sm sticky top-0 z-50 shadow-lg">
+    <nav className="bg-gradient-to-r from-zinc-950 via-zinc-900 to-zinc-950 border-b border-zinc-800/50 backdrop-blur-sm sticky top-0 z-50 shadow-lg animate-fade-in-down">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center">
-            <Link href="/dashboard" className="text-2xl font-bold gradient-text hover:scale-105 transition-transform">
+            <Link href="/dashboard" className="text-2xl font-bold gradient-text hover:scale-105 transition-all duration-200">
               Eventics
             </Link>
           </div>

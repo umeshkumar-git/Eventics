@@ -233,9 +233,9 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-white mb-4"></div>
-          <p className="text-gray-500 text-lg">Loading events...</p>
+        <div className="text-center animate-fade-in-scale">
+          <div className="inline-block spinner rounded-full h-16 w-16 border-t-2 border-b-2 border-purple-500 mb-4"></div>
+          <p className="text-gray-500 text-lg animate-pulse">Loading events...</p>
         </div>
       </div>
     )
@@ -245,7 +245,7 @@ export default function Dashboard() {
     <div className="min-h-screen bg-black">
       <Navbar />
       <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <div className="mb-10">
+        <div className="mb-10 animate-fade-in-down">
           <h1 className="text-4xl font-bold text-white mb-2">
             Event Dashboard
           </h1>
@@ -253,26 +253,27 @@ export default function Dashboard() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {events.map((event) => {
+          {events.map((event, index) => {
             const registration = getRegistration(event.id)
             const registered = isRegistered(event.id)
 
             return (
               <Card 
                 key={event.id} 
-                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 transition-all duration-200 cursor-pointer group"
+                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer group grid-item"
+                style={{ animationDelay: `${index * 0.05}s` }}
                 onClick={() => {
                   setSelectedEvent(event)
                   setIsEventDialogOpen(true)
                 }}
               >
                 {event.poster_url && (
-                  <div className="relative h-48 w-full overflow-hidden bg-black">
+                  <div className="relative h-48 w-full overflow-hidden bg-black rounded-t-lg">
                     <Image
                       src={event.poster_url}
                       alt={`${event.title} poster`}
                       fill
-                      className="object-cover rounded-t-lg group-hover:opacity-90 transition-opacity duration-200"
+                      className="object-cover rounded-t-lg group-hover:scale-105 transition-transform duration-500 ease-out"
                       unoptimized
                       onError={(e) => {
                         console.error('Image load error:', event.poster_url)
@@ -328,16 +329,18 @@ export default function Dashboard() {
                           Already Registered
                         </Button>
                         {registration && (
-                          <div className="space-y-3">
+                          <div className="space-y-3 animate-fade-in-up">
                             <div className="text-center">
                               <p className="text-sm text-gray-600 mb-2">Your QR Code:</p>
-                              <Image 
-                                src={registration.qr_code} 
-                                alt="QR Code" 
-                                width={128}
-                                height={128}
-                                className="mx-auto"
-                              />
+                              <div className="inline-block p-3 bg-white rounded-lg hover:scale-105 transition-transform duration-300">
+                                <Image 
+                                  src={registration.qr_code} 
+                                  alt="QR Code" 
+                                  width={128}
+                                  height={128}
+                                  className="mx-auto"
+                                />
+                              </div>
                             </div>
                             {userProfile && (
                               <CertificateDownload
@@ -358,7 +361,7 @@ export default function Dashboard() {
                           e.stopPropagation()
                           handleRegister(event.id)
                         }}
-                        className="w-full bg-white text-black hover:bg-gray-200 font-medium"
+                        className="w-full bg-white text-black hover:bg-gray-200 font-medium transition-all duration-200"
                       >
                         Register for Event
                       </Button>
@@ -371,8 +374,8 @@ export default function Dashboard() {
         </div>
 
         {events.length === 0 && (
-          <div className="text-center py-16">
-            <div className="inline-block p-8 bg-zinc-900 border border-zinc-800 rounded-lg">
+          <div className="text-center py-16 animate-fade-in-up">
+            <div className="inline-block p-8 bg-zinc-900 border border-zinc-800 rounded-lg hover:border-zinc-700 transition-all duration-300">
               <p className="text-gray-400 text-lg">No events available at the moment.</p>
               <p className="text-gray-600 text-sm mt-2">Check back soon for exciting events!</p>
             </div>
@@ -382,7 +385,7 @@ export default function Dashboard() {
 
       {/* Event Details Dialog */}
       <Dialog open={isEventDialogOpen} onOpenChange={setIsEventDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-black border-zinc-800 text-white">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-black border-zinc-800 text-white animate-fade-in-scale">
           {selectedEvent && (
             <>
               <DialogHeader>

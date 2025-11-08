@@ -298,8 +298,11 @@ export default function AdminPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div>Loading...</div>
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-center animate-fade-in-scale">
+          <div className="inline-block spinner rounded-full h-16 w-16 border-t-2 border-b-2 border-purple-500 mb-4"></div>
+          <p className="text-gray-500 text-lg animate-pulse">Loading admin panel...</p>
+        </div>
       </div>
     )
   }
@@ -317,7 +320,7 @@ export default function AdminPage() {
     <div className="min-h-screen bg-black">
       <Navbar />
       <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 flex justify-between items-center">
+        <div className="mb-10 flex justify-between items-center animate-fade-in-down">
           <div>
             <h1 className="text-4xl font-bold text-white mb-2">
               Admin Dashboard
@@ -437,8 +440,12 @@ export default function AdminPage() {
         )}
 
         <div className="grid gap-6">
-          {events.map((event) => (
-            <Card key={event.id} className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 transition-all">
+          {events.map((event, index) => (
+            <Card 
+              key={event.id} 
+              className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 hover:shadow-lg hover:shadow-purple-500/5 transition-all duration-300 grid-item"
+              style={{ animationDelay: `${index * 0.05}s` }}
+            >
               <CardHeader>
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex-1">
@@ -451,7 +458,7 @@ export default function AdminPage() {
                       size="sm"
                       onClick={() => openPosterDialog(event)}
                       title="Manage Poster"
-                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
+                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
                     >
                       <ImageIcon className="w-4 h-4" />
                     </Button>
@@ -459,7 +466,7 @@ export default function AdminPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => openAnalyticsDialog(event)}
-                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
+                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
                     >
                       <BarChart3 className="w-4 h-4" />
                     </Button>
@@ -467,7 +474,7 @@ export default function AdminPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => openEditDialog(event)}
-                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
+                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -475,7 +482,7 @@ export default function AdminPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleDeleteEvent(event.id)}
-                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
+                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-red-900/50 hover:border-red-700 transition-all duration-200"
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
