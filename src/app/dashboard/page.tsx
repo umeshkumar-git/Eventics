@@ -242,25 +242,26 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950">
       <Navbar />
-      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <div className="mb-10">
-          <h1 className="text-4xl font-bold text-white mb-2">
+      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-fadeIn">
+        <div className="mb-10 animate-slideDown">
+          <h1 className="text-4xl font-bold gradient-text mb-2">
             Event Dashboard
           </h1>
-          <p className="text-gray-500 text-lg">Discover and register for upcoming events</p>
+          <p className="text-gray-400 text-lg">Discover and register for upcoming events</p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {events.map((event) => {
+          {events.map((event, index) => {
             const registration = getRegistration(event.id)
             const registered = isRegistered(event.id)
 
             return (
               <Card 
                 key={event.id} 
-                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 transition-all duration-200 cursor-pointer group"
+                className="bg-zinc-900 border-zinc-800 hover:border-purple-500/30 transition-all duration-300 cursor-pointer group hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10 animate-slideUp"
+                style={{ animationDelay: `${index * 50}ms` }}
                 onClick={() => {
                   setSelectedEvent(event)
                   setIsEventDialogOpen(true)
@@ -272,7 +273,7 @@ export default function Dashboard() {
                       src={event.poster_url}
                       alt={`${event.title} poster`}
                       fill
-                      className="object-cover rounded-t-lg group-hover:opacity-90 transition-opacity duration-200"
+                      className="object-cover rounded-t-lg group-hover:scale-105 transition-transform duration-300"
                       unoptimized
                       onError={(e) => {
                         console.error('Image load error:', event.poster_url)
@@ -283,8 +284,10 @@ export default function Dashboard() {
                 )}
                 <CardHeader>
                   <div className="flex justify-between items-start gap-2">
-                    <CardTitle className="text-xl text-white">
-                      {event.title}
+                    <CardTitle className="text-xl text-white break-all max-w-full overflow-hidden flex-1">
+                      <span className="line-clamp-2 block" style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}>
+                        {event.title}
+                      </span>
                     </CardTitle>
                     {registered && (
                       <Badge 
@@ -306,9 +309,9 @@ export default function Dashboard() {
                       <Clock className="w-4 h-4 mr-2 text-gray-500" />
                       {event.time}
                     </div>
-                    <div className="flex items-center text-sm text-gray-400">
-                      <MapPin className="w-4 h-4 mr-2 text-gray-500" />
-                      {event.location}
+                    <div className="flex items-start text-sm text-gray-400">
+                      <MapPin className="w-4 h-4 mr-2 text-gray-500 flex-shrink-0 mt-0.5" />
+                      <span className="break-words">{event.location}</span>
                     </div>
                     <div className="flex items-center text-sm text-gray-400">
                       <Users className="w-4 h-4 mr-2 text-gray-500" />
@@ -386,8 +389,10 @@ export default function Dashboard() {
           {selectedEvent && (
             <>
               <DialogHeader>
-                <DialogTitle className="text-3xl font-bold text-white">
-                  {selectedEvent.title}
+                <DialogTitle className="text-3xl font-bold text-white break-all max-w-full overflow-hidden">
+                  <span className="block break-words" style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}>
+                    {selectedEvent.title}
+                  </span>
                 </DialogTitle>
               </DialogHeader>
               
@@ -406,7 +411,7 @@ export default function Dashboard() {
               <div className="space-y-6">
                 <div className="bg-zinc-900 p-4 rounded-lg border border-zinc-800">
                   <h3 className="font-semibold text-lg mb-3 text-white">Description</h3>
-                  <p className="text-gray-400 whitespace-pre-wrap leading-relaxed">{selectedEvent.description}</p>
+                  <p className="text-gray-400 whitespace-pre-wrap leading-relaxed break-words">{selectedEvent.description}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 p-4 bg-zinc-900 rounded-lg border border-zinc-800">
