@@ -214,17 +214,9 @@ export function NotificationBell() {
             </Badge>
           )}
         </Button>
-      </div>
 
       {isOpen && (
-        <div 
-          className="w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] z-[9999] animate-in fade-in duration-200"
-          style={{
-            position: 'fixed',
-            bottom: '1rem',
-            right: '1rem'
-          }}
-        >
+        <div className="absolute right-0 top-full mt-2 w-80 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
           <Card className="bg-zinc-900 border-zinc-800 shadow-2xl">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -337,6 +329,7 @@ export function NotificationBell() {
           </Card>
         </div>
       )}
+      </div>
 
       {/* Permission Prompt - only shows once */}
       {showPermissionPrompt && (
