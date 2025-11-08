@@ -216,7 +216,7 @@ export function NotificationBell() {
         </Button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] z-50 animate-in fade-in slide-in-from-top-2 duration-200">
           <Card className="bg-zinc-900 border-zinc-800 shadow-2xl">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
