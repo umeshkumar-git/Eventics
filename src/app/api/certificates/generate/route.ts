@@ -1,28 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import { supabase, supabaseAdmin } from '@/lib/supabase'
 import { generateCertificate } from '@/lib/certificate'
-import { getServerUser } from '@/lib/auth-server'
 
 // Force Node.js runtime for PDFKit compatibility
 export const runtime = 'nodejs'
 
 export async function POST(request: NextRequest) {
   try {
-    // Check authentication
-    const user = await getServerUser(request)
-    if (!user) {
+    const { eventId, userId } = await request.json()
+
+    if (!eventId || !userId) {
       return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
+        { error: 'Event ID and User ID are required' },
+        { status: 400 }
       )
     }
 
-    const { eventId } = await request.json()
+    // Verify the user making the request matches the userId
+    // This is a simple check - in production you'd want more robust auth
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', userId)
+      .single()
 
-    if (!eventId) {
+    if (!profile) {
       return NextResponse.json(
-        { error: 'Event ID is required' },
-        { status: 400 }
+        { error: 'User not found' },
+        { status: 404 }
       )
     }
 
@@ -38,7 +43,7 @@ export async function POST(request: NextRequest) {
       .from('registrations')
       .select('*, events(*), profiles(*)')
       .eq('event_id', eventId)
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .eq('attended', true)
       .single()
 

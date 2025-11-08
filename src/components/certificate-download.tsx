@@ -8,18 +8,25 @@ interface CertificateDownloadProps {
   eventId: string
   eventTitle: string
   attended: boolean
+  userId?: string
 }
 
 export function CertificateDownload({
   eventId,
   eventTitle,
-  attended
+  attended,
+  userId
 }: CertificateDownloadProps) {
   const [loading, setLoading] = useState(false)
 
   const handleDownload = async () => {
     if (!attended) {
       alert('Certificate is only available for attended events')
+      return
+    }
+
+    if (!userId) {
+      alert('User information not available')
       return
     }
 
@@ -31,7 +38,7 @@ export function CertificateDownload({
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ eventId }),
+        body: JSON.stringify({ eventId, userId }),
       })
 
       if (response.ok) {

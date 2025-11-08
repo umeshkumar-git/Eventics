@@ -347,6 +347,7 @@ export default function Dashboard() {
                                 eventId={event.id}
                                 eventTitle={event.title}
                                 attended={registration.attended}
+                                userId={user?.id}
                               />
                             )}
                           </div>
@@ -447,6 +448,7 @@ export default function Dashboard() {
                               eventId={selectedEvent.id}
                               eventTitle={selectedEvent.title}
                               attended={true}
+                              userId={user?.id}
                             />
                           )}
                         </div>
