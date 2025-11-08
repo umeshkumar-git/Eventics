@@ -69,22 +69,22 @@ export function AuthForm() {
         <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
       </div>
       
-      <Card className="w-full max-w-md card-enhanced relative z-10 shadow-2xl">
+      <Card className="w-full max-w-md card-enhanced relative z-10 shadow-2xl animate-fade-in-scale">
         <CardHeader className="space-y-3">
-          <div className="text-center mb-2">
+          <div className="text-center mb-2 animate-fade-in-down">
             <h1 className="text-5xl font-bold gradient-text mb-2">
               Eventics
             </h1>
             <p className="text-sm text-gray-400">Event Management Made Simple</p>
           </div>
-          <CardTitle className="text-2xl text-white text-center font-bold">
+          <CardTitle className="text-2xl text-white text-center font-bold animate-fade-in-up animate-delay-100">
             {isLogin ? 'Welcome Back' : 'Create Account'}
           </CardTitle>
-          <CardDescription className="text-gray-400 text-center">
+          <CardDescription className="text-gray-400 text-center animate-fade-in-up animate-delay-200">
             {isLogin ? 'Sign in to access your events' : 'Join Eventics today and never miss an event'}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="animate-fade-in-up animate-delay-300">
           <form onSubmit={handleSubmit} className="space-y-5">
             {!isLogin && (
               <div className="space-y-2">
