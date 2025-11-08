@@ -133,47 +133,48 @@ export function PosterUpload({ eventId, currentPosterUrl, onPosterUpdate }: Post
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <ImageIcon className="w-5 h-5 mr-2" />
+      <CardHeader className="px-4 sm:px-6 pt-4 sm:pt-6">
+        <CardTitle className="flex items-center text-base sm:text-lg">
+          <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
           Event Poster
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3 sm:space-y-4 px-4 sm:px-6 pb-4 sm:pb-6">
         {currentPosterUrl ? (
-          <div className="space-y-4">
+          <div className="space-y-3 sm:space-y-4">
             <div className="relative">
               <Image
                 src={currentPosterUrl}
                 alt="Event poster"
                 width={400}
                 height={300}
-                className="w-full h-48 object-cover rounded-lg border"
+                className="w-full h-40 sm:h-48 object-cover rounded-lg border"
               />
             </div>
-            <div className="flex space-x-2">
+            <div className="flex flex-col sm:flex-row gap-2 sm:space-x-2">
               <Button
                 variant="outline"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="flex-1"
+                className="flex-1 text-xs sm:text-sm"
               >
-                <Upload className="w-4 h-4 mr-2" />
+                <Upload className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                 {uploading ? 'Uploading...' : 'Replace Poster'}
               </Button>
               <Button
                 variant="destructive"
                 onClick={deletePoster}
                 disabled={deleting}
+                className="flex-1 sm:flex-initial text-xs sm:text-sm"
               >
-                <Trash2 className="w-4 h-4 mr-2" />
+                <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                 {deleting ? 'Deleting...' : 'Delete'}
               </Button>
             </div>
           </div>
         ) : (
           <div
-            className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+            className={`border-2 border-dashed rounded-lg p-4 sm:p-8 text-center transition-colors ${
               dragOver
                 ? 'border-blue-400 bg-blue-50'
                 : 'border-gray-300 hover:border-gray-400'
@@ -182,19 +183,20 @@ export function PosterUpload({ eventId, currentPosterUrl, onPosterUpdate }: Post
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
           >
-            <ImageIcon className="w-12 h-12 mx-auto text-gray-400 mb-4" />
-            <p className="text-gray-600 mb-4">
+            <ImageIcon className="w-8 h-8 sm:w-12 sm:h-12 mx-auto text-gray-400 mb-3 sm:mb-4" />
+            <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4 px-2">
               Drag and drop an image here, or click to select
             </p>
             <Button
               variant="outline"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
+              className="text-xs sm:text-sm"
             >
-              <Upload className="w-4 h-4 mr-2" />
+              <Upload className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
               {uploading ? 'Uploading...' : 'Upload Poster'}
             </Button>
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-[10px] sm:text-xs text-gray-500 mt-2">
               Supports JPEG, PNG, WebP • Max 5MB
             </p>
           </div>
