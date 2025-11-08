@@ -319,19 +319,19 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-black">
       <Navbar />
-      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 flex justify-between items-center animate-fade-in-down">
-          <div>
-            <h1 className="text-4xl font-bold text-white mb-2">
+      <div className="max-w-7xl mx-auto py-4 sm:py-8 px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 sm:mb-10 animate-fade-in-down">
+          <div className="mb-4">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-2">
               Admin Dashboard
             </h1>
-            <p className="text-gray-500 text-lg">Manage events and registrations</p>
+            <p className="text-gray-500 text-sm sm:text-base lg:text-lg">Manage events and registrations</p>
           </div>
-          <div className="flex space-x-4">
-            <Link href="/admin/scanner">
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+            <Link href="/admin/scanner" className="flex-1 sm:flex-initial">
               <Button 
                 variant="outline"
-                className="bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800"
+                className="w-full sm:w-auto bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800 text-xs sm:text-sm"
               >
                 <QrCode className="w-4 h-4 mr-2" />
                 QR Scanner
@@ -340,14 +340,14 @@ export default function AdminPage() {
             <Button 
               variant="outline"
               onClick={() => setShowBulkNotifications(!showBulkNotifications)}
-              className="bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800"
+              className="w-full sm:w-auto bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800 text-xs sm:text-sm"
             >
               <Send className="w-4 h-4 mr-2" />
               {showBulkNotifications ? 'Hide' : 'Bulk'} Notifications
             </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-white text-black hover:bg-gray-200">
+                <Button className="w-full sm:w-auto bg-white text-black hover:bg-gray-200 text-xs sm:text-sm">
                   <Plus className="w-4 h-4 mr-2" />
                   Create Event
                 </Button>
@@ -439,69 +439,73 @@ export default function AdminPage() {
           </div>
         )}
 
-        <div className="grid gap-6">
+        <div className="grid gap-4 sm:gap-6">
           {events.map((event, index) => (
             <Card 
               key={event.id} 
               className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 hover:shadow-lg hover:shadow-purple-500/5 transition-all duration-300 grid-item"
               style={{ animationDelay: `${index * 0.05}s` }}
             >
-              <CardHeader>
-                <div className="flex justify-between items-start gap-4">
-                  <div className="flex-1">
-                    <CardTitle className="text-white text-xl mb-2">{event.title}</CardTitle>
-                    <CardDescription className="text-gray-500">{event.description}</CardDescription>
+              <CardHeader className="pb-3 sm:pb-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start gap-3 sm:gap-4">
+                  <div className="flex-1 w-full">
+                    <CardTitle className="text-white text-base sm:text-lg lg:text-xl mb-2">{event.title}</CardTitle>
+                    <CardDescription className="text-gray-500 text-xs sm:text-sm line-clamp-2">{event.description}</CardDescription>
                   </div>
-                  <div className="flex space-x-2 flex-shrink-0">
+                  <div className="flex flex-wrap sm:flex-nowrap gap-2 w-full sm:w-auto sm:flex-shrink-0">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openPosterDialog(event)}
                       title="Manage Poster"
-                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
                     >
-                      <ImageIcon className="w-4 h-4" />
+                      <ImageIcon className="w-4 h-4 sm:mr-0" />
+                      <span className="sm:hidden ml-2">Poster</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openAnalyticsDialog(event)}
-                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
                     >
-                      <BarChart3 className="w-4 h-4" />
+                      <BarChart3 className="w-4 h-4 sm:mr-0" />
+                      <span className="sm:hidden ml-2">Analytics</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openEditDialog(event)}
-                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
                     >
-                      <Edit className="w-4 h-4" />
+                      <Edit className="w-4 h-4 sm:mr-0" />
+                      <span className="sm:hidden ml-2">Edit</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handleDeleteEvent(event.id)}
-                      className="bg-zinc-800 border-zinc-700 text-white hover:bg-red-900/50 hover:border-red-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-red-900/50 hover:border-red-700 transition-all duration-200"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4 sm:mr-0" />
+                      <span className="sm:hidden ml-2">Delete</span>
                     </Button>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-400">
-                  <div>
+              <CardContent className="pt-0">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 text-xs sm:text-sm text-gray-400">
+                  <div className="truncate">
                     <span className="font-medium text-white">Date:</span> {new Date(event.date).toLocaleDateString()}
                   </div>
-                  <div>
+                  <div className="truncate">
                     <span className="font-medium text-white">Time:</span> {event.time}
                   </div>
-                  <div>
+                  <div className="truncate">
                     <span className="font-medium text-white">Location:</span> {event.location}
                   </div>
-                  <div>
-                    <span className="font-medium text-white">Max Participants:</span> {event.max_participants}
+                  <div className="truncate">
+                    <span className="font-medium text-white">Max:</span> {event.max_participants}
                   </div>
                 </div>
               </CardContent>
@@ -585,10 +589,10 @@ export default function AdminPage() {
 
         {/* Analytics Dialog */}
         <Dialog open={isAnalyticsDialogOpen} onOpenChange={setIsAnalyticsDialogOpen}>
-          <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-[95vw] sm:max-w-6xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Event Analytics: {selectedEvent?.title}</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-base sm:text-lg">Event Analytics: {selectedEvent?.title}</DialogTitle>
+              <DialogDescription className="text-xs sm:text-sm">
                 Registration and attendance statistics with visual insights
               </DialogDescription>
             </DialogHeader>

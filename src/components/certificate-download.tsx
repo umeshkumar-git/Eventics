@@ -66,7 +66,7 @@ export function CertificateDownload({
   if (!attended) {
     return (
       <div className="flex justify-center">
-        <Button disabled variant="outline" size="sm">
+        <Button disabled variant="outline" size="sm" className="text-xs sm:text-sm">
           Certificate Available After Attendance
         </Button>
       </div>
@@ -75,8 +75,8 @@ export function CertificateDownload({
 
   return (
     <div className="flex justify-center">
-      <Button onClick={handleDownload} disabled={loading} size="sm">
-        <Download className="w-4 h-4 mr-2" />
+      <Button onClick={handleDownload} disabled={loading} size="sm" className="text-xs sm:text-sm">
+        <Download className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
         {loading ? 'Generating...' : 'Download Certificate'}
       </Button>
     </div>

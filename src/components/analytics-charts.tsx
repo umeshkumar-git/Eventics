@@ -183,15 +183,15 @@ export function AnalyticsCharts({ registrations, event }: AnalyticsChartsProps) 
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
       {/* Key Metrics */}
-      <div className="md:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="md:col-span-2 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Registrations</CardTitle>
+          <CardHeader className="pb-2 px-3 sm:px-6 pt-3 sm:pt-6">
+            <CardTitle className="text-xs sm:text-sm font-medium">Total Registrations</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+          <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+            <div className="text-xl sm:text-2xl font-bold">{stats.total}</div>
             <p className="text-xs text-muted-foreground">
               {stats.capacityUsed.toFixed(1)}% of capacity
             </p>
@@ -199,11 +199,11 @@ export function AnalyticsCharts({ registrations, event }: AnalyticsChartsProps) 
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Attended</CardTitle>
+          <CardHeader className="pb-2 px-3 sm:px-6 pt-3 sm:pt-6">
+            <CardTitle className="text-xs sm:text-sm font-medium">Attended</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.attended}</div>
+          <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+            <div className="text-xl sm:text-2xl font-bold text-green-600">{stats.attended}</div>
             <p className="text-xs text-muted-foreground">
               {stats.attendanceRate.toFixed(1)}% attendance rate
             </p>
@@ -211,11 +211,11 @@ export function AnalyticsCharts({ registrations, event }: AnalyticsChartsProps) 
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Not Attended</CardTitle>
+          <CardHeader className="pb-2 px-3 sm:px-6 pt-3 sm:pt-6">
+            <CardTitle className="text-xs sm:text-sm font-medium">Not Attended</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.notAttended}</div>
+          <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+            <div className="text-xl sm:text-2xl font-bold text-red-600">{stats.notAttended}</div>
             <p className="text-xs text-muted-foreground">
               {((stats.notAttended / Math.max(stats.total, 1)) * 100).toFixed(1)}% no-show rate
             </p>
@@ -223,11 +223,11 @@ export function AnalyticsCharts({ registrations, event }: AnalyticsChartsProps) 
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Capacity</CardTitle>
+          <CardHeader className="pb-2 px-3 sm:px-6 pt-3 sm:pt-6">
+            <CardTitle className="text-xs sm:text-sm font-medium">Capacity</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.capacity}</div>
+          <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+            <div className="text-xl sm:text-2xl font-bold">{stats.capacity}</div>
             <p className="text-xs text-muted-foreground">
               {Math.max(0, stats.capacity - stats.total)} spots remaining
             </p>
@@ -238,12 +238,14 @@ export function AnalyticsCharts({ registrations, event }: AnalyticsChartsProps) 
       {/* Registration Trend */}
       {registrationTrend.labels.length > 0 && (
         <Card>
-          <CardHeader>
-            <CardTitle>Daily Registrations</CardTitle>
-            <CardDescription>New registrations per day</CardDescription>
+          <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6">
+            <CardTitle className="text-sm sm:text-base">Daily Registrations</CardTitle>
+            <CardDescription className="text-xs sm:text-sm">New registrations per day</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Bar data={registrationTrend} options={chartOptions} />
+          <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+            <div className="h-48 sm:h-64">
+              <Bar data={registrationTrend} options={chartOptions} />
+            </div>
           </CardContent>
         </Card>
       )}
@@ -251,35 +253,41 @@ export function AnalyticsCharts({ registrations, event }: AnalyticsChartsProps) 
       {/* Cumulative Trend */}
       {cumulativeTrend.labels.length > 0 && (
         <Card>
-          <CardHeader>
-            <CardTitle>Cumulative Registrations</CardTitle>
-            <CardDescription>Total registrations over time</CardDescription>
+          <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6">
+            <CardTitle className="text-sm sm:text-base">Cumulative Registrations</CardTitle>
+            <CardDescription className="text-xs sm:text-sm">Total registrations over time</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Line data={cumulativeTrend} options={chartOptions} />
+          <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+            <div className="h-48 sm:h-64">
+              <Line data={cumulativeTrend} options={chartOptions} />
+            </div>
           </CardContent>
         </Card>
       )}
 
       {/* Attendance Breakdown */}
       <Card>
-        <CardHeader>
-          <CardTitle>Attendance Status</CardTitle>
-          <CardDescription>Breakdown of attendance vs no-shows</CardDescription>
+        <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6">
+          <CardTitle className="text-sm sm:text-base">Attendance Status</CardTitle>
+          <CardDescription className="text-xs sm:text-sm">Breakdown of attendance vs no-shows</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Doughnut data={attendanceData} options={doughnutOptions} />
+        <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+          <div className="h-48 sm:h-64">
+            <Doughnut data={attendanceData} options={doughnutOptions} />
+          </div>
         </CardContent>
       </Card>
 
       {/* Capacity Utilization */}
       <Card>
-        <CardHeader>
-          <CardTitle>Capacity Utilization</CardTitle>
-          <CardDescription>Event capacity vs registrations</CardDescription>
+        <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6">
+          <CardTitle className="text-sm sm:text-base">Capacity Utilization</CardTitle>
+          <CardDescription className="text-xs sm:text-sm">Event capacity vs registrations</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Doughnut data={capacityData} options={doughnutOptions} />
+        <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+          <div className="h-48 sm:h-64">
+            <Doughnut data={capacityData} options={doughnutOptions} />
+          </div>
         </CardContent>
       </Card>
     </div>

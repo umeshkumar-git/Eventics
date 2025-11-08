@@ -217,35 +217,35 @@ export function NotificationBell() {
         </Button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 z-50 animate-fade-in-down">
+        <div className="fixed sm:absolute right-2 sm:right-0 top-16 sm:top-full mt-2 w-[calc(100vw-1rem)] sm:w-80 md:w-96 z-50 animate-fade-in-down max-w-md">
           <Card className="bg-zinc-900 border-zinc-800 shadow-2xl">
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-3 px-3 sm:px-6 pt-3 sm:pt-6">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg text-white flex items-center gap-2">
+                <CardTitle className="text-base sm:text-lg text-white flex items-center gap-2">
                   Notifications
                   {unreadCount > 0 && (
-                    <Badge variant="secondary" className="bg-white text-black">
+                    <Badge variant="secondary" className="bg-white text-black text-xs">
                       {unreadCount}
                     </Badge>
                   )}
                 </CardTitle>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-1 sm:space-x-2">
                   {unreadCount > 0 && (
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={handleMarkAllAsRead}
-                      className="text-xs text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                      className="text-xs text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors px-2 sm:px-3"
                     >
-                      <CheckCheck className="h-4 w-4 mr-1" />
-                      Mark all read
+                      <CheckCheck className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-1" />
+                      <span className="hidden sm:inline">Mark all read</span>
                     </Button>
                   )}
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                    className="text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors px-2"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -254,46 +254,46 @@ export function NotificationBell() {
             </CardHeader>
             <CardContent className="p-0">
               {loading ? (
-                <div className="p-4 text-center text-sm text-gray-500">
+                <div className="p-3 sm:p-4 text-center text-xs sm:text-sm text-gray-500">
                   Loading notifications...
                 </div>
               ) : notifications.length === 0 ? (
-                <div className="p-4 text-center text-sm text-gray-500">
+                <div className="p-3 sm:p-4 text-center text-xs sm:text-sm text-gray-500">
                   No notifications yet
                 </div>
               ) : (
-                <div className="max-h-96 overflow-y-auto">
+                <div className="max-h-[60vh] sm:max-h-96 overflow-y-auto">
                   {notifications.map((notification, index) => (
                     <div
                       key={notification.id}
-                      className={`p-4 border-b border-zinc-800 hover:bg-zinc-800 transition-all duration-200 cursor-pointer ${
+                      className={`p-3 sm:p-4 border-b border-zinc-800 hover:bg-zinc-800 transition-all duration-200 cursor-pointer ${
                         !notification.read ? 'bg-zinc-800/50' : ''
                       }`}
                       style={{
                         animationDelay: `${index * 50}ms`
                       }}
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2 sm:gap-3">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-2 mb-1">
-                            <h4 className={`text-sm font-medium transition-colors ${
+                            <h4 className={`text-xs sm:text-sm font-medium transition-colors truncate ${
                               !notification.read ? 'text-white' : 'text-gray-400'
                             }`}>
                               {notification.title}
                             </h4>
                             {!notification.read && (
-                              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                              <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-blue-500 rounded-full animate-pulse flex-shrink-0"></div>
                             )}
                           </div>
-                          <p className="text-sm text-gray-500 mt-1 line-clamp-2">
+                          <p className="text-xs sm:text-sm text-gray-500 mt-1 line-clamp-2">
                             {notification.message}
                           </p>
-                          <p className="text-xs text-gray-600 mt-2 flex items-center gap-1">
+                          <p className="text-[10px] sm:text-xs text-gray-600 mt-1 sm:mt-2 flex items-center gap-1">
                             <span className="inline-block w-1 h-1 bg-gray-600 rounded-full"></span>
                             {formatTimeAgo(notification.created_at)}
                           </p>
                         </div>
-                        <div className="flex items-center space-x-1">
+                        <div className="flex items-center space-x-0.5 sm:space-x-1 flex-shrink-0">
                           {!notification.read && (
                             <Button
                               variant="ghost"
@@ -302,10 +302,10 @@ export function NotificationBell() {
                                 e.stopPropagation()
                                 handleMarkAsRead(notification.id)
                               }}
-                              className="h-8 w-8 p-0 text-gray-400 hover:text-green-400 hover:bg-zinc-700 transition-colors"
+                              className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-green-400 hover:bg-zinc-700 transition-colors"
                               title="Mark as read"
                             >
-                              <Check className="h-4 w-4" />
+                              <Check className="h-3 w-3 sm:h-4 sm:w-4" />
                             </Button>
                           )}
                           <Button
@@ -315,10 +315,10 @@ export function NotificationBell() {
                               e.stopPropagation()
                               handleDelete(notification.id)
                             }}
-                            className="h-8 w-8 p-0 text-gray-400 hover:text-red-400 hover:bg-zinc-700 transition-colors"
+                            className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-gray-400 hover:text-red-400 hover:bg-zinc-700 transition-colors"
                             title="Delete"
                           >
-                            <X className="h-4 w-4" />
+                            <X className="h-3 w-3 sm:h-4 sm:w-4" />
                           </Button>
                         </div>
                       </div>
@@ -334,13 +334,13 @@ export function NotificationBell() {
 
       {/* Permission Prompt - only shows once */}
       {showPermissionPrompt && typeof window !== 'undefined' && createPortal(
-        <div className="fixed bottom-4 right-4 z-[9999] max-w-sm animate-fade-in-up">
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-[9999] max-w-sm animate-fade-in-up">
           <Card className="bg-zinc-900 border-zinc-800 shadow-2xl">
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-3 px-3 sm:px-6 pt-3 sm:pt-6">
               <div className="flex items-start justify-between">
                 <div className="flex items-center space-x-2">
-                  <Bell className="h-5 w-5 text-white" />
-                  <CardTitle className="text-sm text-white">Enable Notifications</CardTitle>
+                  <Bell className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                  <CardTitle className="text-xs sm:text-sm text-white">Enable Notifications</CardTitle>
                 </div>
                 <Button
                   variant="ghost"
@@ -348,28 +348,28 @@ export function NotificationBell() {
                   onClick={handleDismissPrompt}
                   className="h-6 w-6 p-0 text-gray-400 hover:text-white hover:bg-zinc-800 transition-all duration-200"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3 w-3 sm:h-4 sm:w-4" />
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="pt-0">
-              <CardDescription className="text-sm mb-4 text-gray-400">
+            <CardContent className="pt-0 px-3 sm:px-6 pb-3 sm:pb-6">
+              <CardDescription className="text-xs sm:text-sm mb-3 sm:mb-4 text-gray-400">
                 Get notified about event updates, registrations, and important announcements.
               </CardDescription>
               <div className="flex space-x-2">
                 <Button 
                   onClick={handleEnableNotifications}
                   size="sm"
-                  className="flex-1 bg-white text-black hover:bg-gray-200 transition-all duration-200"
+                  className="flex-1 bg-white text-black hover:bg-gray-200 transition-all duration-200 text-xs sm:text-sm"
                 >
-                  <CheckCheck className="w-4 h-4 mr-2" />
+                  <CheckCheck className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                   Enable
                 </Button>
                 <Button 
                   variant="outline" 
                   onClick={handleDismissPrompt}
                   size="sm"
-                  className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                  className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 text-xs sm:text-sm"
                 >
                   Not Now
                 </Button>
