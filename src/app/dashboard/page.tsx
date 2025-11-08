@@ -230,6 +230,11 @@ export default function Dashboard() {
     return registrations.find(r => r.event_id === eventId)
   }
 
+  const isEventPassed = (event: Event) => {
+    const eventDateTime = new Date(`${event.date}T${event.time}`)
+    return eventDateTime < new Date()
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
@@ -353,6 +358,13 @@ export default function Dashboard() {
                           </div>
                         )}
                       </div>
+                    ) : isEventPassed(event) ? (
+                      <Button 
+                        disabled 
+                        className="w-full bg-zinc-800 text-gray-500 cursor-not-allowed border border-zinc-700 text-xs sm:text-sm"
+                      >
+                        Event Passed
+                      </Button>
                     ) : (
                       <Button 
                         onClick={(e) => {
@@ -434,6 +446,16 @@ export default function Dashboard() {
                     <div className="text-center p-4 sm:p-6 bg-zinc-900 border border-zinc-800 rounded-lg">
                       <p className="text-xs sm:text-sm text-white font-medium">Admin View</p>
                       <p className="text-xs text-gray-500 mt-2">Admins manage events but cannot register as participants</p>
+                    </div>
+                  ) : isEventPassed(selectedEvent) ? (
+                    <div className="text-center p-4 sm:p-6 bg-zinc-900 border border-zinc-800 rounded-lg">
+                      <p className="text-xs sm:text-sm text-gray-400">This event has already passed</p>
+                      <Button 
+                        disabled 
+                        className="w-full mt-3 sm:mt-4 bg-zinc-800 text-gray-500 cursor-not-allowed border border-zinc-700 text-xs sm:text-sm"
+                      >
+                        Event Passed
+                      </Button>
                     </div>
                   ) : isRegistered(selectedEvent.id) ? (
                     <div className="space-y-3 sm:space-y-4">
