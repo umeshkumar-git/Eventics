@@ -163,33 +163,36 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
     color: mediumGray,
   })
   
-  // Date line (right)
+  // Date section (right)
+  const issueDate = new Date().toLocaleDateString('en-US', { 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric' 
+  })
+  const issueDateWidth = helveticaFont.widthOfTextAtSize(issueDate, 11)
+  page.drawText(issueDate, {
+    x: width - 230 - issueDateWidth / 2,
+    y: sigLineY + 5,
+    size: 11,
+    font: helveticaFont,
+    color: darkText,
+  })
+  
+  // Date line
   page.drawLine({
     start: { x: width - 310, y: sigLineY },
     end: { x: width - 150, y: sigLineY },
     thickness: 1,
     color: lightGray,
   })
+  
+  // Label below the line
   const dateText = 'Date of Issue'
   const dateTextWidth = helveticaFont.widthOfTextAtSize(dateText, 10)
   page.drawText(dateText, {
     x: width - 230 - dateTextWidth / 2,
     y: sigLineY - 20,
     size: 10,
-    font: helveticaFont,
-    color: mediumGray,
-  })
-  
-  const issueDate = new Date().toLocaleDateString('en-US', { 
-    year: 'numeric', 
-    month: 'long', 
-    day: 'numeric' 
-  })
-  const issueDateWidth = helveticaFont.widthOfTextAtSize(issueDate, 9)
-  page.drawText(issueDate, {
-    x: width - 230 - issueDateWidth / 2,
-    y: sigLineY - 35,
-    size: 9,
     font: helveticaFont,
     color: mediumGray,
   })
