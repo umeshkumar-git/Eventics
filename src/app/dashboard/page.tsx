@@ -260,7 +260,7 @@ export default function Dashboard() {
             return (
               <Card 
                 key={event.id} 
-                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer group grid-item"
+                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer group grid-item overflow-hidden"
                 style={{ animationDelay: `${index * 0.05}s` }}
                 onClick={() => {
                   setSelectedEvent(event)
@@ -268,12 +268,12 @@ export default function Dashboard() {
                 }}
               >
                 {event.poster_url && (
-                  <div className="relative h-48 w-full overflow-hidden bg-black rounded-t-lg">
+                  <div className="relative h-48 w-full overflow-hidden bg-black -m-6 mb-0">
                     <Image
                       src={event.poster_url}
                       alt={`${event.title} poster`}
                       fill
-                      className="object-cover rounded-t-lg group-hover:scale-105 transition-transform duration-500 ease-out"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                       unoptimized
                       onError={(e) => {
                         console.error('Image load error:', event.poster_url)
@@ -282,7 +282,7 @@ export default function Dashboard() {
                     />
                   </div>
                 )}
-                <CardHeader>
+                <CardHeader className={event.poster_url ? 'pt-6' : ''}>
                   <div className="flex justify-between items-start gap-2">
                     <CardTitle className="text-xl text-white">
                       {event.title}
