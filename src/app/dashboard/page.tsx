@@ -260,7 +260,7 @@ export default function Dashboard() {
             return (
               <Card 
                 key={event.id} 
-                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer group grid-item overflow-hidden p-0"
+                className="!p-0 !gap-0 bg-zinc-900 border-zinc-800 hover:border-zinc-700 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer group grid-item overflow-hidden"
                 style={{ animationDelay: `${index * 0.05}s` }}
                 onClick={() => {
                   setSelectedEvent(event)
