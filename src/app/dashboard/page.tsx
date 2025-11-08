@@ -260,7 +260,7 @@ export default function Dashboard() {
             return (
               <Card 
                 key={event.id} 
-                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer group grid-item overflow-hidden"
+                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer group grid-item overflow-hidden p-0"
                 style={{ animationDelay: `${index * 0.05}s` }}
                 onClick={() => {
                   setSelectedEvent(event)
@@ -268,7 +268,7 @@ export default function Dashboard() {
                 }}
               >
                 {event.poster_url && (
-                  <div className="relative h-48 w-full overflow-hidden bg-black -m-6 mb-0">
+                  <div className="relative h-48 w-full overflow-hidden bg-black border-b border-zinc-800">
                     <Image
                       src={event.poster_url}
                       alt={`${event.title} poster`}
@@ -282,7 +282,7 @@ export default function Dashboard() {
                     />
                   </div>
                 )}
-                <CardHeader className={event.poster_url ? 'pt-6' : ''}>
+                <CardHeader className="px-6 pt-6">
                   <div className="flex justify-between items-start gap-2">
                     <CardTitle className="text-xl text-white">
                       {event.title}
@@ -297,7 +297,7 @@ export default function Dashboard() {
                     )}
                   </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="px-6 pb-6">
                   <div className="space-y-3">
                     <div className="flex items-center text-sm text-gray-400">
                       <Calendar className="w-4 h-4 mr-2 text-gray-500" />
