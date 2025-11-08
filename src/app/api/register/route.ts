@@ -57,15 +57,10 @@ export async function POST(request: NextRequest) {
 
     // Send notification (includes email)
     try {
-      console.log('📧 Triggering registration confirmation notification...')
-      console.log('QR Code length:', qrCode?.length || 0)
-      
       const { NotificationTriggers } = await import('@/lib/notification-triggers')
       await NotificationTriggers.onRegistrationConfirmed(user_id, event_title, event_id, qrCode)
-      
-      console.log('✅ Registration notification trigger completed')
     } catch (notificationError) {
-      console.error('❌ Error sending registration notification:', notificationError)
+      console.error('Error sending registration notification:', notificationError)
       // Don't fail the registration if notification fails
     }
 
