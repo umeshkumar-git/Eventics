@@ -458,37 +458,37 @@ export default function AdminPage() {
                       size="sm"
                       onClick={() => openPosterDialog(event)}
                       title="Manage Poster"
-                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 min-w-0"
                     >
-                      <ImageIcon className="w-4 h-4 sm:mr-0" />
-                      <span className="sm:hidden ml-2">Poster</span>
+                      <ImageIcon className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="sm:hidden ml-1.5 text-xs truncate">Poster</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openAnalyticsDialog(event)}
-                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 min-w-0"
                     >
-                      <BarChart3 className="w-4 h-4 sm:mr-0" />
-                      <span className="sm:hidden ml-2">Analytics</span>
+                      <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="sm:hidden ml-1.5 text-xs truncate">Analytics</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openEditDialog(event)}
-                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 min-w-0"
                     >
-                      <Edit className="w-4 h-4 sm:mr-0" />
-                      <span className="sm:hidden ml-2">Edit</span>
+                      <Edit className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="sm:hidden ml-1.5 text-xs truncate">Edit</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handleDeleteEvent(event.id)}
-                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-red-900/50 hover:border-red-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-red-900/50 hover:border-red-700 transition-all duration-200 min-w-0"
                     >
-                      <Trash2 className="w-4 h-4 sm:mr-0" />
-                      <span className="sm:hidden ml-2">Delete</span>
+                      <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="sm:hidden ml-1.5 text-xs truncate">Delete</span>
                     </Button>
                   </div>
                 </div>
