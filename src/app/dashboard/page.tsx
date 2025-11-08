@@ -344,11 +344,8 @@ export default function Dashboard() {
                             </div>
                             {userProfile && (
                               <CertificateDownload
-                                registrationId={registration.id}
-                                participantName={userProfile.full_name}
-                                participantEmail={userProfile.email}
+                                eventId={event.id}
                                 eventTitle={event.title}
-                                eventDate={new Date(event.date).toLocaleDateString()}
                                 attended={registration.attended}
                               />
                             )}
