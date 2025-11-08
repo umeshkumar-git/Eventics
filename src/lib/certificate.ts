@@ -55,7 +55,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
 
       // Title
       doc.fontSize(42)
-         .font('Helvetica-Bold')
          .fillColor('#1e40af')
          .text('CERTIFICATE OF ATTENDANCE', 0, 120, { 
            align: 'center',
@@ -70,7 +69,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
 
       // Subtitle
       doc.fontSize(16)
-         .font('Helvetica')
          .fillColor('#6b7280')
          .text('This is proudly presented to', 0, 200, { 
            align: 'center',
@@ -80,7 +78,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
       // Participant name with underline
       const nameY = 240
       doc.fontSize(36)
-         .font('Helvetica-Bold')
          .fillColor('#1f2937')
          .text(data.participantName, 0, nameY, { 
            align: 'center',
@@ -95,7 +92,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
 
       // Recognition text
       doc.fontSize(16)
-         .font('Helvetica')
          .fillColor('#6b7280')
          .text('for successfully attending', 0, 310, { 
            align: 'center',
@@ -104,7 +100,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
 
       // Event title
       doc.fontSize(28)
-         .font('Helvetica-Bold')
          .fillColor('#2563eb')
          .text(data.eventTitle, 0, 345, { 
            align: 'center',
@@ -114,7 +109,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
       // Event details
       const detailsY = 395
       doc.fontSize(14)
-         .font('Helvetica')
          .fillColor('#4b5563')
       
       if (data.eventLocation) {
@@ -132,7 +126,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
       // Certificate ID
       if (data.certificateId) {
         doc.fontSize(10)
-           .font('Helvetica')
            .fillColor('#9ca3af')
            .text(`Certificate ID: ${data.certificateId}`, 0, 450, { 
              align: 'center',
@@ -150,7 +143,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
          .stroke('#d1d5db')
       
       doc.fontSize(11)
-         .font('Helvetica')
          .fillColor('#6b7280')
          .text('Authorized Signature', 120, footerY + 10, { 
            width: 160,
@@ -164,7 +156,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
          .stroke('#d1d5db')
       
       doc.fontSize(11)
-         .font('Helvetica')
          .fillColor('#6b7280')
          .text('Date of Issue', pageWidth - 280, footerY + 10, { 
            width: 160,
@@ -184,7 +175,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
 
       // Organization name at bottom
       doc.fontSize(12)
-         .font('Helvetica-Bold')
          .fillColor('#2563eb')
          .text('EVENTICS', 0, pageHeight - 60, { 
            align: 'center',
@@ -192,7 +182,6 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
          })
       
       doc.fontSize(10)
-         .font('Helvetica')
          .fillColor('#9ca3af')
          .text('College Event Management System', 0, pageHeight - 45, { 
            align: 'center',
