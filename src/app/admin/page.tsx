@@ -352,80 +352,80 @@ export default function AdminPage() {
                   Create Event
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-black border-zinc-800 text-white">
+              <DialogContent className="max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto bg-black border-zinc-800 text-white">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl text-white">Create New Event</DialogTitle>
-                  <DialogDescription className="text-gray-500">
+                  <DialogTitle className="text-lg sm:text-xl lg:text-2xl text-white pr-8">Create New Event</DialogTitle>
+                  <DialogDescription className="text-xs sm:text-sm text-gray-500">
                     Fill in the details to create a new event.
                   </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleCreateEvent} className="space-y-4">
+                <form onSubmit={handleCreateEvent} className="space-y-3 sm:space-y-4">
                   <div>
-                    <Label htmlFor="title" className="text-gray-400">Title</Label>
+                    <Label htmlFor="title" className="text-gray-400 text-xs sm:text-sm">Title</Label>
                     <Input
                       id="title"
                       value={formData.title}
                       onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                       required
-                      className="bg-zinc-900 border-zinc-800 text-white"
+                      className="bg-zinc-900 border-zinc-800 text-white text-sm"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="description" className="text-gray-400">Description</Label>
+                    <Label htmlFor="description" className="text-gray-400 text-xs sm:text-sm">Description</Label>
                     <Textarea
                       id="description"
                       value={formData.description}
                       onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                       required
-                      className="bg-zinc-900 border-zinc-800 text-white"
+                      className="bg-zinc-900 border-zinc-800 text-white text-sm min-h-[80px]"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <Label htmlFor="date" className="text-gray-400">Date</Label>
+                      <Label htmlFor="date" className="text-gray-400 text-xs sm:text-sm">Date</Label>
                       <Input
                         id="date"
                         type="date"
                         value={formData.date}
                         onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
                         required
-                        className="bg-zinc-900 border-zinc-800 text-white"
+                        className="bg-zinc-900 border-zinc-800 text-white text-sm"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="time" className="text-gray-400">Time</Label>
+                      <Label htmlFor="time" className="text-gray-400 text-xs sm:text-sm">Time</Label>
                       <Input
                         id="time"
                         type="time"
                         value={formData.time}
                         onChange={(e) => setFormData(prev => ({ ...prev, time: e.target.value }))}
                         required
-                        className="bg-zinc-900 border-zinc-800 text-white"
+                        className="bg-zinc-900 border-zinc-800 text-white text-sm"
                       />
                     </div>
                   </div>
                   <div>
-                    <Label htmlFor="location" className="text-gray-400">Location</Label>
+                    <Label htmlFor="location" className="text-gray-400 text-xs sm:text-sm">Location</Label>
                     <Input
                       id="location"
                       value={formData.location}
                       onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
                       required
-                      className="bg-zinc-900 border-zinc-800 text-white"
+                      className="bg-zinc-900 border-zinc-800 text-white text-sm"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="max_participants" className="text-gray-400">Max Participants</Label>
+                    <Label htmlFor="max_participants" className="text-gray-400 text-xs sm:text-sm">Max Participants</Label>
                     <Input
                       id="max_participants"
                       type="number"
                       value={formData.max_participants}
-                      className="bg-zinc-900 border-zinc-800 text-white"
+                      className="bg-zinc-900 border-zinc-800 text-white text-sm"
                       onChange={(e) => setFormData(prev => ({ ...prev, max_participants: parseInt(e.target.value) }))}
                       required
                     />
                   </div>
-                  <Button type="submit" className="w-full">Create Event</Button>
+                  <Button type="submit" className="w-full text-sm">Create Event</Button>
                 </form>
               </DialogContent>
             </Dialog>
@@ -458,37 +458,37 @@ export default function AdminPage() {
                       size="sm"
                       onClick={() => openPosterDialog(event)}
                       title="Manage Poster"
-                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 min-w-0"
                     >
-                      <ImageIcon className="w-4 h-4 sm:mr-0" />
-                      <span className="sm:hidden ml-2">Poster</span>
+                      <ImageIcon className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="sm:hidden ml-1.5 text-xs truncate">Poster</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openAnalyticsDialog(event)}
-                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 min-w-0"
                     >
-                      <BarChart3 className="w-4 h-4 sm:mr-0" />
-                      <span className="sm:hidden ml-2">Analytics</span>
+                      <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="sm:hidden ml-1.5 text-xs truncate">Analytics</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openEditDialog(event)}
-                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 min-w-0"
                     >
-                      <Edit className="w-4 h-4 sm:mr-0" />
-                      <span className="sm:hidden ml-2">Edit</span>
+                      <Edit className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="sm:hidden ml-1.5 text-xs truncate">Edit</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handleDeleteEvent(event.id)}
-                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-red-900/50 hover:border-red-700 transition-all duration-200"
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-red-900/50 hover:border-red-700 transition-all duration-200 min-w-0"
                     >
-                      <Trash2 className="w-4 h-4 sm:mr-0" />
-                      <span className="sm:hidden ml-2">Delete</span>
+                      <Trash2 className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="sm:hidden ml-1.5 text-xs truncate">Delete</span>
                     </Button>
                   </div>
                 </div>
@@ -515,74 +515,80 @@ export default function AdminPage() {
 
         {/* Edit Event Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-          <DialogContent>
+          <DialogContent className="max-w-[95vw] sm:max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Edit Event</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-base sm:text-lg pr-8">Edit Event</DialogTitle>
+              <DialogDescription className="text-xs sm:text-sm">
                 Update the event details.
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleEditEvent} className="space-y-4">
+            <form onSubmit={handleEditEvent} className="space-y-3 sm:space-y-4">
               <div>
-                <Label htmlFor="edit-title">Title</Label>
+                <Label htmlFor="edit-title" className="text-xs sm:text-sm">Title</Label>
                 <Input
                   id="edit-title"
                   value={formData.title}
                   onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                   required
+                  className="text-sm"
                 />
               </div>
               <div>
-                <Label htmlFor="edit-description">Description</Label>
+                <Label htmlFor="edit-description" className="text-xs sm:text-sm">Description</Label>
                 <Textarea
                   id="edit-description"
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   required
+                  className="text-sm min-h-[80px]"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
-                  <Label htmlFor="edit-date">Date</Label>
+                  <Label htmlFor="edit-date" className="text-xs sm:text-sm">Date</Label>
                   <Input
                     id="edit-date"
                     type="date"
                     value={formData.date}
                     onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
                     required
+                    className="text-sm"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="edit-time">Time</Label>
+                  <Label htmlFor="edit-time" className="text-xs sm:text-sm">Time</Label>
                   <Input
                     id="edit-time"
                     type="time"
                     value={formData.time}
                     onChange={(e) => setFormData(prev => ({ ...prev, time: e.target.value }))}
                     required
+                    className="text-sm"
                   />
                 </div>
               </div>
               <div>
-                <Label htmlFor="edit-location">Location</Label>
+                <Label htmlFor="edit-location" className="text-xs sm:text-sm">Location</Label>
                 <Input
                   id="edit-location"
                   value={formData.location}
                   onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
                   required
+                  className="text-sm"
                 />
               </div>
               <div>
-                <Label htmlFor="edit-max-participants">Max Participants</Label>
+                <Label htmlFor="edit-max-participants" className="text-xs sm:text-sm">Max Participants</Label>
                 <Input
                   id="edit-max-participants"
                   type="number"
                   value={formData.max_participants}
                   onChange={(e) => setFormData(prev => ({ ...prev, max_participants: parseInt(e.target.value) }))}
                   required
+                  className="text-sm"
                 />
               </div>
-              <Button type="submit" className="w-full">Update Event</Button>
+              <Button type="submit" className="w-full text-sm">Update Event</Button>
             </form>
           </DialogContent>
         </Dialog>
@@ -596,9 +602,9 @@ export default function AdminPage() {
                 Registration and attendance statistics with visual insights
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {selectedEvent && (
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   <AnalyticsCharts 
                     registrations={registrations} 
                     event={selectedEvent}
@@ -607,43 +613,64 @@ export default function AdminPage() {
               )}
 
               <div>
-                <h3 className="text-lg font-semibold mb-4">Registrations</h3>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Registered At</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {registrations.map((registration) => (
-                      <TableRow key={registration.id}>
-                        <TableCell>{registration.profiles.full_name}</TableCell>
-                        <TableCell>{registration.profiles.email}</TableCell>
-                        <TableCell>
-                          {new Date(registration.registered_at).toLocaleDateString()}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={registration.attended ? 'default' : 'secondary'}>
-                            {registration.attended ? 'Attended' : 'Registered'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleMarkAttendance(registration.id, !registration.attended)}
-                          >
-                            {registration.attended ? 'Mark Absent' : 'Mark Present'}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Registrations</h3>
+                <div className="overflow-x-auto -mx-4 sm:mx-0">
+                  <div className="inline-block min-w-full align-middle">
+                    <div className="overflow-hidden">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="text-xs sm:text-sm whitespace-nowrap">Name</TableHead>
+                            <TableHead className="text-xs sm:text-sm whitespace-nowrap hidden sm:table-cell">Email</TableHead>
+                            <TableHead className="text-xs sm:text-sm whitespace-nowrap hidden md:table-cell">Registered At</TableHead>
+                            <TableHead className="text-xs sm:text-sm whitespace-nowrap">Status</TableHead>
+                            <TableHead className="text-xs sm:text-sm whitespace-nowrap">Actions</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {registrations.map((registration) => (
+                            <TableRow key={registration.id}>
+                              <TableCell className="text-xs sm:text-sm">
+                                <div className="max-w-[120px] sm:max-w-none truncate">
+                                  {registration.profiles.full_name}
+                                </div>
+                                <div className="text-[10px] text-gray-500 sm:hidden truncate max-w-[120px]">
+                                  {registration.profiles.email}
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-xs sm:text-sm hidden sm:table-cell">
+                                <div className="max-w-[150px] truncate">
+                                  {registration.profiles.email}
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-xs sm:text-sm hidden md:table-cell whitespace-nowrap">
+                                {new Date(registration.registered_at).toLocaleDateString()}
+                              </TableCell>
+                              <TableCell>
+                                <Badge 
+                                  variant={registration.attended ? 'default' : 'secondary'}
+                                  className="text-[10px] sm:text-xs whitespace-nowrap"
+                                >
+                                  {registration.attended ? 'Attended' : 'Registered'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleMarkAttendance(registration.id, !registration.attended)}
+                                  className="text-[10px] sm:text-xs whitespace-nowrap px-2 sm:px-3"
+                                >
+                                  {registration.attended ? 'Absent' : 'Present'}
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </DialogContent>
@@ -651,10 +678,10 @@ export default function AdminPage() {
 
         {/* Poster Management Dialog */}
         <Dialog open={isPosterDialogOpen} onOpenChange={setIsPosterDialogOpen}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Manage Event Poster</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-base sm:text-lg pr-8">Manage Event Poster</DialogTitle>
+              <DialogDescription className="text-xs sm:text-sm">
                 Upload, update, or delete the poster for {selectedEvent?.title}
               </DialogDescription>
             </DialogHeader>

@@ -457,9 +457,15 @@ export default function Dashboard() {
                           <Badge className="mb-2 sm:mb-3 bg-zinc-800 text-white border-zinc-700 text-xs">Registered</Badge>
                           <p className="text-xs sm:text-sm text-gray-400 mb-3 sm:mb-4">You are registered for this event</p>
                           <div className="flex justify-center">
-                            <div className="bg-black p-3 sm:p-4 rounded-lg border border-zinc-800">
+                            <div className="bg-white p-3 sm:p-4 rounded-lg border border-zinc-800">
                               <p className="text-xs text-gray-500 mb-2">Your QR Code:</p>
-                              <div className="scale-75 sm:scale-100" dangerouslySetInnerHTML={{ __html: getRegistration(selectedEvent.id)?.qr_code || '' }} />
+                              <Image 
+                                src={getRegistration(selectedEvent.id)?.qr_code || ''} 
+                                alt="Registration QR Code" 
+                                width={150}
+                                height={150}
+                                className="mx-auto w-32 h-32 sm:w-40 sm:h-40"
+                              />
                             </div>
                           </div>
                         </div>
