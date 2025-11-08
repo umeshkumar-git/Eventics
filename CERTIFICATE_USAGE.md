@@ -122,10 +122,11 @@ The certificate includes:
 
 ## Technical Details
 
-- **PDF Library**: PDFKit
-- **Page Size**: A4 Landscape
-- **Runtime**: Node.js (required for PDFKit)
+- **PDF Library**: pdf-lib (serverless-friendly)
+- **Page Size**: A4 Landscape (842 x 595 points)
+- **Runtime**: Node.js
 - **File Format**: PDF
+- **Fonts**: Standard PDF fonts (TimesRoman, Helvetica)
 - **Color Scheme**: Blue theme matching the application
 
 ## Database Requirements
