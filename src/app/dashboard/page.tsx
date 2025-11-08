@@ -242,25 +242,26 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950">
       <Navbar />
-      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <div className="mb-10">
-          <h1 className="text-4xl font-bold text-white mb-2">
+      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-fadeIn">
+        <div className="mb-10 animate-slideDown">
+          <h1 className="text-4xl font-bold gradient-text mb-2">
             Event Dashboard
           </h1>
-          <p className="text-gray-500 text-lg">Discover and register for upcoming events</p>
+          <p className="text-gray-400 text-lg">Discover and register for upcoming events</p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {events.map((event) => {
+          {events.map((event, index) => {
             const registration = getRegistration(event.id)
             const registered = isRegistered(event.id)
 
             return (
               <Card 
                 key={event.id} 
-                className="bg-zinc-900 border-zinc-800 hover:border-zinc-700 transition-all duration-200 cursor-pointer group"
+                className="bg-zinc-900 border-zinc-800 hover:border-purple-500/30 transition-all duration-300 cursor-pointer group hover:-translate-y-1 hover:shadow-xl hover:shadow-purple-500/10 animate-slideUp"
+                style={{ animationDelay: `${index * 50}ms` }}
                 onClick={() => {
                   setSelectedEvent(event)
                   setIsEventDialogOpen(true)
@@ -272,7 +273,7 @@ export default function Dashboard() {
                       src={event.poster_url}
                       alt={`${event.title} poster`}
                       fill
-                      className="object-cover rounded-t-lg group-hover:opacity-90 transition-opacity duration-200"
+                      className="object-cover rounded-t-lg group-hover:scale-105 transition-transform duration-300"
                       unoptimized
                       onError={(e) => {
                         console.error('Image load error:', event.poster_url)
