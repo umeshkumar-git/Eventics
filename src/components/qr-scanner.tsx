@@ -414,21 +414,21 @@ export function QRScanner() {
   }
 
   return (
-    <Card className="w-full max-w-2xl mx-auto">
+    <Card className="w-full max-w-2xl mx-auto bg-zinc-900 border-zinc-800 hover:border-zinc-700 transition-all duration-300 shadow-xl">
       <CardHeader>
-        <CardTitle>QR Code Scanner</CardTitle>
-        <CardDescription>
+        <CardTitle className="text-white text-2xl">QR Code Scanner</CardTitle>
+        <CardDescription className="text-gray-400">
           Scan participant QR codes to mark attendance
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Notification Toast */}
         {notification && (
-          <div className={`p-4 rounded-lg border-l-4 ${
+          <div className={`p-4 rounded-lg border-l-4 animate-fade-in-down ${
             notification.type === 'success' 
-              ? 'bg-green-50 border-green-400 text-green-700' 
-              : 'bg-red-50 border-red-400 text-red-700'
-          } animate-in slide-in-from-top-2 duration-300`}>
+              ? 'bg-green-950/50 border-green-500 text-green-400 backdrop-blur-sm' 
+              : 'bg-red-950/50 border-red-500 text-red-400 backdrop-blur-sm'
+          }`}>
             <div className="flex items-center">
               {notification.type === 'success' ? (
                 <CheckCircle className="w-5 h-5 mr-2" />
@@ -443,28 +443,43 @@ export function QRScanner() {
         {/* Camera Section */}
         <div className="space-y-4">
           <div className="flex justify-between items-center">
-            <Label className="flex items-center">
+            <Label className="flex items-center text-gray-300">
               <Scan className="w-4 h-4 mr-2" />
               Camera Scanner
               {scanning && (
-                <Badge variant="secondary" className="ml-2 animate-pulse">
+                <Badge variant="secondary" className="ml-2 animate-pulse bg-purple-600/20 text-purple-400 border-purple-500/30">
                   Scanning...
                 </Badge>
               )}
             </Label>
             <div className="flex space-x-2">
               {!cameraActive && !cameraLoading ? (
-                <Button onClick={startCamera} variant="outline" size="sm">
+                <Button 
+                  onClick={startCamera} 
+                  variant="outline" 
+                  size="sm"
+                  className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                >
                   <Camera className="w-4 h-4 mr-2" />
                   Start Camera
                 </Button>
               ) : cameraLoading ? (
-                <Button disabled variant="outline" size="sm">
-                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600"></div>
+                <Button 
+                  disabled 
+                  variant="outline" 
+                  size="sm"
+                  className="bg-zinc-800 border-zinc-700 text-gray-400"
+                >
+                  <div className="w-4 h-4 mr-2 spinner rounded-full border-2 border-gray-600 border-t-purple-500"></div>
                   Starting...
                 </Button>
               ) : (
-                <Button onClick={stopCamera} variant="outline" size="sm">
+                <Button 
+                  onClick={stopCamera} 
+                  variant="outline" 
+                  size="sm"
+                  className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                >
                   <CameraOff className="w-4 h-4 mr-2" />
                   Stop Camera
                 </Button>
@@ -473,12 +488,12 @@ export function QRScanner() {
           </div>
 
           {(cameraActive || cameraLoading) && (
-            <div className="relative bg-black rounded-lg overflow-hidden">
+            <div className="relative bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-xl animate-fade-in-scale">
               {cameraLoading && (
-                <div className="absolute inset-0 bg-gray-900 flex items-center justify-center z-10">
+                <div className="absolute inset-0 bg-zinc-950 flex items-center justify-center z-10 animate-fade-in">
                   <div className="text-center text-white">
-                    <div className="w-8 h-8 mx-auto mb-2 animate-spin rounded-full border-2 border-gray-300 border-t-white"></div>
-                    <p>Starting camera...</p>
+                    <div className="w-8 h-8 mx-auto mb-2 spinner rounded-full border-2 border-zinc-700 border-t-purple-500"></div>
+                    <p className="text-gray-400">Starting camera...</p>
                   </div>
                 </div>
               )}
@@ -487,7 +502,7 @@ export function QRScanner() {
                 autoPlay
                 playsInline
                 muted
-                className="w-full h-80 bg-gray-900 rounded-lg object-cover"
+                className="w-full h-80 bg-zinc-950 rounded-lg object-cover transition-opacity duration-300"
                 style={{ minHeight: '320px' }}
                 onLoadedMetadata={() => console.log('Video metadata loaded')}
                 onCanPlay={() => console.log('Video can play')}
@@ -498,26 +513,26 @@ export function QRScanner() {
               <div className="absolute inset-0 rounded-lg pointer-events-none">
                 {/* Scanning Frame - Larger and more visible */}
                 <div className={`absolute inset-8 border-2 rounded-xl transition-all duration-300 ${
-                  scanAnimation ? 'border-green-400 shadow-lg shadow-green-400/50 bg-green-400/10' : 'border-blue-500 shadow-md shadow-blue-500/30'
+                  scanAnimation ? 'border-green-500 shadow-lg shadow-green-500/50 bg-green-500/10' : 'border-purple-500 shadow-md shadow-purple-500/30'
                 }`}>
                   {/* Enhanced Corner Indicators - Larger and more prominent */}
-                  <div className={`absolute -top-1 -left-1 w-12 h-12 border-t-4 border-l-4 rounded-tl-xl transition-colors duration-300 ${
-                    scanAnimation ? 'border-green-400' : 'border-blue-500'
+                  <div className={`absolute -top-1 -left-1 w-12 h-12 border-t-4 border-l-4 rounded-tl-xl transition-all duration-300 ${
+                    scanAnimation ? 'border-green-500' : 'border-purple-500'
                   }`}></div>
-                  <div className={`absolute -top-1 -right-1 w-12 h-12 border-t-4 border-r-4 rounded-tr-xl transition-colors duration-300 ${
-                    scanAnimation ? 'border-green-400' : 'border-blue-500'
+                  <div className={`absolute -top-1 -right-1 w-12 h-12 border-t-4 border-r-4 rounded-tr-xl transition-all duration-300 ${
+                    scanAnimation ? 'border-green-500' : 'border-purple-500'
                   }`}></div>
-                  <div className={`absolute -bottom-1 -left-1 w-12 h-12 border-b-4 border-l-4 rounded-bl-xl transition-colors duration-300 ${
-                    scanAnimation ? 'border-green-400' : 'border-blue-500'
+                  <div className={`absolute -bottom-1 -left-1 w-12 h-12 border-b-4 border-l-4 rounded-bl-xl transition-all duration-300 ${
+                    scanAnimation ? 'border-green-500' : 'border-purple-500'
                   }`}></div>
-                  <div className={`absolute -bottom-1 -right-1 w-12 h-12 border-b-4 border-r-4 rounded-br-xl transition-colors duration-300 ${
-                    scanAnimation ? 'border-green-400' : 'border-blue-500'
+                  <div className={`absolute -bottom-1 -right-1 w-12 h-12 border-b-4 border-r-4 rounded-br-xl transition-all duration-300 ${
+                    scanAnimation ? 'border-green-500' : 'border-purple-500'
                   }`}></div>
                   
                   {/* Animated Scanning Line */}
                   {scanning && !scanAnimation && (
                     <div className="absolute inset-0 overflow-hidden rounded-xl">
-                      <div className="absolute w-full h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent opacity-80 animate-pulse" 
+                      <div className="absolute w-full h-1 bg-gradient-to-r from-transparent via-purple-500 to-transparent opacity-80 animate-pulse" 
                            style={{
                              top: '50%',
                              animation: 'scan-line 2s ease-in-out infinite'
@@ -525,19 +540,19 @@ export function QRScanner() {
                       </div>
                       {/* Crosshair center indicator */}
                       <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                        <div className="w-8 h-8 border-2 border-blue-500 rounded-full bg-blue-500/20 animate-ping"></div>
-                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-4 h-4 border-2 border-blue-500 rounded-full"></div>
+                        <div className="w-8 h-8 border-2 border-purple-500 rounded-full bg-purple-500/20 animate-ping"></div>
+                        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-4 h-4 border-2 border-purple-500 rounded-full"></div>
                       </div>
                     </div>
                   )}
                   
                   {/* Success Animation */}
                   {scanAnimation && (
-                    <div className="absolute inset-0 bg-green-400/20 rounded-xl animate-pulse">
-                      <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="absolute inset-0 bg-green-500/20 rounded-xl animate-pulse">
+                      <div className="absolute inset-0 flex items-center justify-center animate-fade-in-scale">
                         <div className="text-center">
-                          <CheckCircle className="w-20 h-20 text-green-400 animate-bounce mx-auto mb-2" />
-                          <div className="text-green-400 font-semibold text-lg">QR Code Detected!</div>
+                          <CheckCircle className="w-20 h-20 text-green-500 animate-bounce mx-auto mb-2" />
+                          <div className="text-green-500 font-semibold text-lg">QR Code Detected!</div>
                         </div>
                       </div>
                     </div>
@@ -562,10 +577,10 @@ export function QRScanner() {
                 </div>
                 
                 {/* Camera Status Indicator */}
-                <div className="absolute top-4 right-4">
-                  <div className={`px-3 py-1 rounded-full text-xs font-medium ${
+                <div className="absolute top-4 right-4 animate-fade-in">
+                  <div className={`px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm transition-all duration-300 ${
                     isProcessing
-                      ? 'bg-blue-500/80 text-white'
+                      ? 'bg-purple-500/80 text-white'
                       : scanning 
                         ? 'bg-green-500/80 text-white' 
                         : 'bg-yellow-500/80 text-white'
@@ -578,10 +593,10 @@ export function QRScanner() {
           )}
 
           {cameraError && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div className="p-4 bg-red-950/50 border border-red-800 rounded-lg backdrop-blur-sm animate-fade-in-up">
               <div className="flex items-center">
                 <XCircle className="w-5 h-5 text-red-500 mr-2" />
-                <p className="text-sm text-red-600">{cameraError}</p>
+                <p className="text-sm text-red-400">{cameraError}</p>
               </div>
             </div>
           )}
@@ -590,7 +605,7 @@ export function QRScanner() {
 
 
         {cameraActive && (
-          <div className="flex space-x-2">
+          <div className="flex space-x-2 animate-fade-in-up">
             <Button 
               onClick={async () => {
                 if (scannerRef.current && videoRef.current) {
@@ -648,12 +663,16 @@ export function QRScanner() {
                 }
               }}
               disabled={loading}
-              className="flex-1"
+              className="flex-1 bg-white text-black hover:bg-gray-200 transition-all duration-200"
             >
               <Scan className="w-4 h-4 mr-2" />
               {loading ? 'Scanning...' : 'Scan QR Code'}
             </Button>
-            <Button variant="outline" onClick={resetScanner}>
+            <Button 
+              variant="outline" 
+              onClick={resetScanner}
+              className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+            >
               <RotateCcw className="w-4 h-4 mr-2" />
               Reset
             </Button>
@@ -661,40 +680,40 @@ export function QRScanner() {
         )}
 
         {scanResult && (
-          <div className="mt-4 p-4 rounded-lg border">
+          <div className="mt-4 p-4 rounded-lg border border-zinc-800 bg-zinc-950/50 backdrop-blur-sm animate-fade-in-up">
             {scanResult.success ? (
               <div className="space-y-2">
                 <div className="flex items-center space-x-2">
-                  <Badge variant="default">Success</Badge>
+                  <Badge className="bg-green-600/20 text-green-400 border-green-500/30">Success</Badge>
                   {scanResult.already_attended && (
-                    <Badge variant="secondary">Already Attended</Badge>
+                    <Badge className="bg-yellow-600/20 text-yellow-400 border-yellow-500/30">Already Attended</Badge>
                   )}
                 </div>
                 <div>
-                  <p className="font-medium">{scanResult.participant}</p>
-                  <p className="text-sm text-gray-600">{scanResult.event}</p>
+                  <p className="font-medium text-white">{scanResult.participant}</p>
+                  <p className="text-sm text-gray-400">{scanResult.event}</p>
                 </div>
                 {scanResult.already_attended ? (
-                  <p className="text-sm text-yellow-600">
+                  <p className="text-sm text-yellow-400">
                     This participant was already marked as attended.
                   </p>
                 ) : (
-                  <p className="text-sm text-green-600">
+                  <p className="text-sm text-green-400">
                     Attendance marked successfully!
                   </p>
                 )}
               </div>
             ) : (
               <div className="space-y-2">
-                <Badge variant="destructive">Error</Badge>
-                <p className="text-sm text-red-600">{scanResult.error}</p>
+                <Badge className="bg-red-600/20 text-red-400 border-red-500/30">Error</Badge>
+                <p className="text-sm text-red-400">{scanResult.error}</p>
               </div>
             )}
           </div>
         )}
 
-        <div className="text-sm text-gray-600 mt-4">
-          <p><strong>How to use:</strong> Start the camera and click &quot;Scan QR Code&quot; when pointing at a QR code.</p>
+        <div className="text-sm text-gray-400 mt-4 p-3 bg-zinc-950/50 rounded-lg border border-zinc-800">
+          <p><strong className="text-white">How to use:</strong> Start the camera and click &quot;Scan QR Code&quot; when pointing at a QR code.</p>
         </div>
       </CardContent>
       
