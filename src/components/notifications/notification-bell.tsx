@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Bell, X, Check, CheckCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -332,9 +333,9 @@ export function NotificationBell() {
       </div>
 
       {/* Permission Prompt - only shows once */}
-      {showPermissionPrompt && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm">
-          <Card className="bg-zinc-900 border-zinc-800">
+      {showPermissionPrompt && typeof window !== 'undefined' && createPortal(
+        <div className="fixed bottom-4 right-4 z-[9999] max-w-sm animate-fade-in-up">
+          <Card className="bg-zinc-900 border-zinc-800 shadow-2xl">
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center space-x-2">
@@ -345,7 +346,7 @@ export function NotificationBell() {
                   variant="ghost"
                   size="sm"
                   onClick={handleDismissPrompt}
-                  className="h-6 w-6 p-0 text-gray-400 hover:text-white hover:bg-zinc-800"
+                  className="h-6 w-6 p-0 text-gray-400 hover:text-white hover:bg-zinc-800 transition-all duration-200"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -359,7 +360,7 @@ export function NotificationBell() {
                 <Button 
                   onClick={handleEnableNotifications}
                   size="sm"
-                  className="flex-1 bg-white text-black hover:bg-gray-200"
+                  className="flex-1 bg-white text-black hover:bg-gray-200 transition-all duration-200"
                 >
                   <CheckCheck className="w-4 h-4 mr-2" />
                   Enable
@@ -368,14 +369,15 @@ export function NotificationBell() {
                   variant="outline" 
                   onClick={handleDismissPrompt}
                   size="sm"
-                  className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
+                  className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
                 >
                   Not Now
                 </Button>
               </div>
             </CardContent>
           </Card>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   )
