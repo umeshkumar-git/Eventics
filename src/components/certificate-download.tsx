@@ -5,20 +5,14 @@ import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
 
 interface CertificateDownloadProps {
-  registrationId: string
-  participantName: string
-  participantEmail: string
+  eventId: string
   eventTitle: string
-  eventDate: string
   attended: boolean
 }
 
 export function CertificateDownload({
-  registrationId,
-  participantName,
-  participantEmail,
+  eventId,
   eventTitle,
-  eventDate,
   attended
 }: CertificateDownloadProps) {
   const [loading, setLoading] = useState(false)
@@ -32,18 +26,12 @@ export function CertificateDownload({
     setLoading(true)
 
     try {
-      const response = await fetch('/api/certificate', {
+      const response = await fetch('/api/certificates/generate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          registration_id: registrationId,
-          participant_name: participantName,
-          participant_email: participantEmail,
-          event_title: eventTitle,
-          event_date: eventDate,
-        }),
+        body: JSON.stringify({ eventId }),
       })
 
       if (response.ok) {
@@ -51,7 +39,7 @@ export function CertificateDownload({
         const url = window.URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-        a.download = `${eventTitle}-certificate.pdf`
+        a.download = `certificate-${eventTitle.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.pdf`
         document.body.appendChild(a)
         a.click()
         window.URL.revokeObjectURL(url)
