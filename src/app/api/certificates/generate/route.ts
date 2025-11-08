@@ -41,29 +41,60 @@ export async function POST(request: NextRequest) {
     // Check if user attended the event
     const { data: registration, error: regError } = await supabaseAdmin
       .from('registrations')
-      .select('*, events(*), profiles(*)')
+      .select('id, attended')
       .eq('event_id', eventId)
       .eq('user_id', userId)
       .eq('attended', true)
       .single()
 
     if (regError || !registration) {
+      console.error('Registration error:', regError)
       return NextResponse.json(
         { error: 'You must attend the event to receive a certificate' },
         { status: 403 }
       )
     }
 
+    // Get event details
+    const { data: event, error: eventError } = await supabaseAdmin
+      .from('events')
+      .select('title, date, location')
+      .eq('id', eventId)
+      .single()
+
+    if (eventError || !event) {
+      console.error('Event error:', eventError)
+      return NextResponse.json(
+        { error: 'Event not found' },
+        { status: 404 }
+      )
+    }
+
+    // Get user profile
+    const { data: userProfile, error: profileError } = await supabaseAdmin
+      .from('profiles')
+      .select('full_name')
+      .eq('id', userId)
+      .single()
+
+    if (profileError || !userProfile) {
+      console.error('Profile error:', profileError)
+      return NextResponse.json(
+        { error: 'User profile not found' },
+        { status: 404 }
+      )
+    }
+
     // Generate certificate
     const certificateBuffer = await generateCertificate({
-      participantName: registration.profiles.full_name,
-      eventTitle: registration.events.title,
-      eventDate: new Date(registration.events.date).toLocaleDateString('en-US', {
+      participantName: userProfile.full_name,
+      eventTitle: event.title,
+      eventDate: new Date(event.date).toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
       }),
-      eventLocation: registration.events.location,
+      eventLocation: event.location,
       certificateId: registration.id
     })
 
@@ -71,13 +102,14 @@ export async function POST(request: NextRequest) {
     return new Response(new Uint8Array(certificateBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="certificate-${registration.events.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.pdf"`
+        'Content-Disposition': `attachment; filename="certificate-${event.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.pdf"`
       }
     })
   } catch (error) {
     console.error('Certificate generation error:', error)
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     return NextResponse.json(
-      { error: 'Failed to generate certificate' },
+      { error: 'Failed to generate certificate', details: errorMessage },
       { status: 500 }
     )
   }

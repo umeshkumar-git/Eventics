@@ -20,6 +20,7 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
 
       doc.on('data', (chunk: Uint8Array) => chunks.push(chunk))
       doc.on('end', () => resolve(Buffer.concat(chunks)))
+      doc.on('error', (err: Error) => reject(err))
 
       const pageWidth = doc.page.width
       const pageHeight = doc.page.height
