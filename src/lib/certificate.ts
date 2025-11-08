@@ -130,27 +130,29 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
     color: mediumGray,
   })
   
-  // Certificate ID
-  if (data.certificateId) {
-    const certIdText = `Certificate ID: ${data.certificateId}`
-    const certIdWidth = helveticaFont.widthOfTextAtSize(certIdText, 8)
-    page.drawText(certIdText, {
-      x: width / 2 - certIdWidth / 2,
-      y: height - 390,
-      size: 8,
-      font: helveticaFont,
-      color: lightGray,
-    })
-  }
-  
-  // Signature line (left)
+  // Signature section (left)
   const sigLineY = 130
+  
+  // Signature text above the line
+  const sigNameText = 'EVENTICS'
+  const sigNameWidth = timesRomanBoldFont.widthOfTextAtSize(sigNameText, 12)
+  page.drawText(sigNameText, {
+    x: 230 - sigNameWidth / 2,
+    y: sigLineY + 5,
+    size: 12,
+    font: timesRomanBoldFont,
+    color: navy,
+  })
+  
+  // Signature line
   page.drawLine({
     start: { x: 150, y: sigLineY },
     end: { x: 310, y: sigLineY },
     thickness: 1,
     color: lightGray,
   })
+  
+  // Label below the line
   const sigText = 'Authorized Signature'
   const sigTextWidth = helveticaFont.widthOfTextAtSize(sigText, 10)
   page.drawText(sigText, {
