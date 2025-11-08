@@ -217,7 +217,14 @@ export function NotificationBell() {
       </div>
 
       {isOpen && (
-        <div className="fixed bottom-4 right-4 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div 
+          className="w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] z-[9999] animate-in fade-in slide-in-from-bottom-2 duration-200"
+          style={{
+            position: 'fixed',
+            bottom: '1rem',
+            right: '1rem'
+          }}
+        >
           <Card className="bg-zinc-900 border-zinc-800 shadow-2xl">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
