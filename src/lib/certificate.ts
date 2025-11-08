@@ -1,67 +1,202 @@
-export async function generateCertificate(
-  participantName: string,
-  eventTitle: string,
+interface CertificateData {
+  participantName: string
+  eventTitle: string
   eventDate: string
-): Promise<Buffer> {
-  // Dynamic import to avoid build issues
+  eventLocation?: string
+  certificateId?: string
+}
+
+export async function generateCertificate(data: CertificateData): Promise<Buffer> {
   const PDFDocument = (await import('pdfkit')).default
 
   return new Promise((resolve, reject) => {
     try {
-      const doc = new PDFDocument({ size: 'A4', layout: 'landscape' })
-      const chunks: Buffer[] = []
+      const doc = new PDFDocument({ 
+        size: 'A4', 
+        layout: 'landscape',
+        margins: { top: 50, bottom: 50, left: 50, right: 50 }
+      })
+      const chunks: Uint8Array[] = []
 
-      doc.on('data', (chunk) => chunks.push(chunk))
+      doc.on('data', (chunk: Uint8Array) => chunks.push(chunk))
       doc.on('end', () => resolve(Buffer.concat(chunks)))
 
-      // Certificate design
       const pageWidth = doc.page.width
       const pageHeight = doc.page.height
 
-      // Background
-      doc.rect(0, 0, pageWidth, pageHeight).fill('#f8f9fa')
+      // Background gradient effect with rectangles
+      doc.rect(0, 0, pageWidth, pageHeight).fill('#ffffff')
+      
+      // Decorative corner elements
+      doc.save()
+      doc.fillColor('#2563eb').opacity(0.1)
+      doc.polygon([0, 0], [150, 0], [0, 150]).fill()
+      doc.polygon([pageWidth, 0], [pageWidth - 150, 0], [pageWidth, 150]).fill()
+      doc.polygon([0, pageHeight], [150, pageHeight], [0, pageHeight - 150]).fill()
+      doc.polygon([pageWidth, pageHeight], [pageWidth - 150, pageHeight], [pageWidth, pageHeight - 150]).fill()
+      doc.restore()
 
-      // Border
+      // Outer border
+      doc.lineWidth(3)
+      doc.rect(40, 40, pageWidth - 80, pageHeight - 80)
+         .stroke('#2563eb')
+
+      // Inner border
+      doc.lineWidth(1)
       doc.rect(50, 50, pageWidth - 100, pageHeight - 100)
+         .stroke('#60a5fa')
+
+      // Decorative line at top
+      doc.lineWidth(2)
+      doc.moveTo(pageWidth / 2 - 100, 100)
+         .lineTo(pageWidth / 2 + 100, 100)
          .stroke('#2563eb')
 
       // Title
-      doc.fontSize(36)
+      doc.fontSize(42)
+         .font('Helvetica-Bold')
          .fillColor('#1e40af')
-         .text('CERTIFICATE OF COMPLETION', 0, 150, { align: 'center' })
+         .text('CERTIFICATE OF ATTENDANCE', 0, 120, { 
+           align: 'center',
+           width: pageWidth
+         })
+
+      // Decorative line under title
+      doc.lineWidth(1)
+      doc.moveTo(pageWidth / 2 - 150, 175)
+         .lineTo(pageWidth / 2 + 150, 175)
+         .stroke('#93c5fd')
 
       // Subtitle
-      doc.fontSize(18)
-         .fillColor('#374151')
-         .text('This is to certify that', 0, 220, { align: 'center' })
+      doc.fontSize(16)
+         .font('Helvetica')
+         .fillColor('#6b7280')
+         .text('This is proudly presented to', 0, 200, { 
+           align: 'center',
+           width: pageWidth
+         })
 
-      // Participant name
-      doc.fontSize(32)
+      // Participant name with underline
+      const nameY = 240
+      doc.fontSize(36)
+         .font('Helvetica-Bold')
          .fillColor('#1f2937')
-         .text(participantName, 0, 270, { align: 'center' })
+         .text(data.participantName, 0, nameY, { 
+           align: 'center',
+           width: pageWidth
+         })
+
+      // Underline for name
+      doc.lineWidth(1)
+      doc.moveTo(pageWidth / 2 - 200, nameY + 45)
+         .lineTo(pageWidth / 2 + 200, nameY + 45)
+         .stroke('#d1d5db')
+
+      // Recognition text
+      doc.fontSize(16)
+         .font('Helvetica')
+         .fillColor('#6b7280')
+         .text('for successfully attending', 0, 310, { 
+           align: 'center',
+           width: pageWidth
+         })
+
+      // Event title
+      doc.fontSize(28)
+         .font('Helvetica-Bold')
+         .fillColor('#2563eb')
+         .text(data.eventTitle, 0, 345, { 
+           align: 'center',
+           width: pageWidth
+         })
 
       // Event details
-      doc.fontSize(18)
-         .fillColor('#374151')
-         .text('has successfully completed', 0, 330, { align: 'center' })
-
-      doc.fontSize(24)
-         .fillColor('#1e40af')
-         .text(eventTitle, 0, 370, { align: 'center' })
-
-      doc.fontSize(16)
-         .fillColor('#6b7280')
-         .text(`Event Date: ${eventDate}`, 0, 420, { align: 'center' })
-
-      // Footer
+      const detailsY = 395
       doc.fontSize(14)
-         .fillColor('#9ca3af')
-         .text('Eventics - College Event Management System', 0, 500, { align: 'center' })
+         .font('Helvetica')
+         .fillColor('#4b5563')
+      
+      if (data.eventLocation) {
+        doc.text(`Held on ${data.eventDate} at ${data.eventLocation}`, 0, detailsY, { 
+          align: 'center',
+          width: pageWidth
+        })
+      } else {
+        doc.text(`Held on ${data.eventDate}`, 0, detailsY, { 
+          align: 'center',
+          width: pageWidth
+        })
+      }
 
-      // Date of issue
+      // Certificate ID
+      if (data.certificateId) {
+        doc.fontSize(10)
+           .font('Helvetica')
+           .fillColor('#9ca3af')
+           .text(`Certificate ID: ${data.certificateId}`, 0, 450, { 
+             align: 'center',
+             width: pageWidth
+           })
+      }
+
+      // Footer section
+      const footerY = pageHeight - 120
+      
+      // Signature line (left)
+      doc.lineWidth(1)
+      doc.moveTo(120, footerY)
+         .lineTo(280, footerY)
+         .stroke('#d1d5db')
+      
+      doc.fontSize(11)
+         .font('Helvetica')
+         .fillColor('#6b7280')
+         .text('Authorized Signature', 120, footerY + 10, { 
+           width: 160,
+           align: 'center'
+         })
+
+      // Date line (right)
+      doc.lineWidth(1)
+      doc.moveTo(pageWidth - 280, footerY)
+         .lineTo(pageWidth - 120, footerY)
+         .stroke('#d1d5db')
+      
+      doc.fontSize(11)
+         .font('Helvetica')
+         .fillColor('#6b7280')
+         .text('Date of Issue', pageWidth - 280, footerY + 10, { 
+           width: 160,
+           align: 'center'
+         })
+      
+      doc.fontSize(10)
+         .fillColor('#4b5563')
+         .text(new Date().toLocaleDateString('en-US', { 
+           year: 'numeric', 
+           month: 'long', 
+           day: 'numeric' 
+         }), pageWidth - 280, footerY + 25, { 
+           width: 160,
+           align: 'center'
+         })
+
+      // Organization name at bottom
       doc.fontSize(12)
+         .font('Helvetica-Bold')
+         .fillColor('#2563eb')
+         .text('EVENTICS', 0, pageHeight - 60, { 
+           align: 'center',
+           width: pageWidth
+         })
+      
+      doc.fontSize(10)
+         .font('Helvetica')
          .fillColor('#9ca3af')
-         .text(`Issued on: ${new Date().toLocaleDateString()}`, 0, 520, { align: 'center' })
+         .text('College Event Management System', 0, pageHeight - 45, { 
+           align: 'center',
+           width: pageWidth
+         })
 
       doc.end()
     } catch (error) {
