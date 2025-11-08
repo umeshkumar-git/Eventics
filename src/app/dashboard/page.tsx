@@ -444,11 +444,8 @@ export default function Dashboard() {
                           </div>
                           {getRegistration(selectedEvent.id) && (
                             <CertificateDownload
-                              registrationId={getRegistration(selectedEvent.id)!.id}
+                              eventId={selectedEvent.id}
                               eventTitle={selectedEvent.title}
-                              eventDate={selectedEvent.date}
-                              participantName={userProfile?.full_name || ''}
-                              participantEmail={userProfile?.email || ''}
                               attended={true}
                             />
                           )}
