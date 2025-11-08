@@ -8,18 +8,25 @@ interface CertificateDownloadProps {
   eventId: string
   eventTitle: string
   attended: boolean
+  userId?: string
 }
 
 export function CertificateDownload({
   eventId,
   eventTitle,
-  attended
+  attended,
+  userId
 }: CertificateDownloadProps) {
   const [loading, setLoading] = useState(false)
 
   const handleDownload = async () => {
     if (!attended) {
       alert('Certificate is only available for attended events')
+      return
+    }
+
+    if (!userId) {
+      alert('User information not available')
       return
     }
 
@@ -31,7 +38,7 @@ export function CertificateDownload({
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ eventId }),
+        body: JSON.stringify({ eventId, userId }),
       })
 
       if (response.ok) {
@@ -58,16 +65,20 @@ export function CertificateDownload({
 
   if (!attended) {
     return (
-      <Button disabled variant="outline" size="sm">
-        Certificate Available After Attendance
-      </Button>
+      <div className="flex justify-center">
+        <Button disabled variant="outline" size="sm" className="text-xs sm:text-sm">
+          Certificate Available After Attendance
+        </Button>
+      </div>
     )
   }
 
   return (
-    <Button onClick={handleDownload} disabled={loading} size="sm">
-      <Download className="w-4 h-4 mr-2" />
-      {loading ? 'Generating...' : 'Download Certificate'}
-    </Button>
+    <div className="flex justify-center">
+      <Button onClick={handleDownload} disabled={loading} size="sm" className="text-xs sm:text-sm">
+        <Download className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
+        {loading ? 'Generating...' : 'Download Certificate'}
+      </Button>
+    </div>
   )
 }

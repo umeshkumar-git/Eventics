@@ -27,11 +27,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate certificate
-    const certificateBuffer = await generateCertificate(
-      participant_name,
-      event_title,
-      event_date
-    )
+    const certificateBuffer = await generateCertificate({
+      participantName: participant_name,
+      eventTitle: event_title,
+      eventDate: event_date,
+      certificateId: registration_id
+    })
 
     // Send certificate via email
     try {

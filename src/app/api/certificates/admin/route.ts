@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Return PDF
-    return new NextResponse(certificateBuffer, {
+    return new Response(new Uint8Array(certificateBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="certificate-${registration.profiles.full_name.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.pdf"`

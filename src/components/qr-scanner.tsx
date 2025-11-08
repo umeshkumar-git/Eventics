@@ -415,52 +415,52 @@ export function QRScanner() {
 
   return (
     <Card className="w-full max-w-2xl mx-auto bg-zinc-900 border-zinc-800 hover:border-zinc-700 transition-all duration-300 shadow-xl">
-      <CardHeader>
-        <CardTitle className="text-white text-2xl">QR Code Scanner</CardTitle>
-        <CardDescription className="text-gray-400">
+      <CardHeader className="px-4 sm:px-6 pt-4 sm:pt-6">
+        <CardTitle className="text-white text-lg sm:text-xl lg:text-2xl">QR Code Scanner</CardTitle>
+        <CardDescription className="text-gray-400 text-xs sm:text-sm">
           Scan participant QR codes to mark attendance
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3 sm:space-y-4 px-4 sm:px-6 pb-4 sm:pb-6">
         {/* Notification Toast */}
         {notification && (
-          <div className={`p-4 rounded-lg border-l-4 animate-fade-in-down ${
+          <div className={`p-3 sm:p-4 rounded-lg border-l-4 animate-fade-in-down ${
             notification.type === 'success' 
               ? 'bg-green-950/50 border-green-500 text-green-400 backdrop-blur-sm' 
               : 'bg-red-950/50 border-red-500 text-red-400 backdrop-blur-sm'
           }`}>
             <div className="flex items-center">
               {notification.type === 'success' ? (
-                <CheckCircle className="w-5 h-5 mr-2" />
+                <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
               ) : (
-                <XCircle className="w-5 h-5 mr-2" />
+                <XCircle className="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" />
               )}
-              <p className="font-medium">{notification.message}</p>
+              <p className="font-medium text-xs sm:text-sm">{notification.message}</p>
             </div>
           </div>
         )}
 
         {/* Camera Section */}
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <Label className="flex items-center text-gray-300">
-              <Scan className="w-4 h-4 mr-2" />
+        <div className="space-y-3 sm:space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-0">
+            <Label className="flex items-center text-gray-300 text-xs sm:text-sm">
+              <Scan className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
               Camera Scanner
               {scanning && (
-                <Badge variant="secondary" className="ml-2 animate-pulse bg-purple-600/20 text-purple-400 border-purple-500/30">
+                <Badge variant="secondary" className="ml-2 animate-pulse bg-purple-600/20 text-purple-400 border-purple-500/30 text-xs">
                   Scanning...
                 </Badge>
               )}
             </Label>
-            <div className="flex space-x-2">
+            <div className="flex space-x-2 w-full sm:w-auto">
               {!cameraActive && !cameraLoading ? (
                 <Button 
                   onClick={startCamera} 
                   variant="outline" 
                   size="sm"
-                  className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                  className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 text-xs sm:text-sm"
                 >
-                  <Camera className="w-4 h-4 mr-2" />
+                  <Camera className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                   Start Camera
                 </Button>
               ) : cameraLoading ? (
@@ -468,9 +468,9 @@ export function QRScanner() {
                   disabled 
                   variant="outline" 
                   size="sm"
-                  className="bg-zinc-800 border-zinc-700 text-gray-400"
+                  className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-gray-400 text-xs sm:text-sm"
                 >
-                  <div className="w-4 h-4 mr-2 spinner rounded-full border-2 border-gray-600 border-t-purple-500"></div>
+                  <div className="w-3 h-3 sm:w-4 sm:h-4 mr-2 spinner rounded-full border-2 border-gray-600 border-t-purple-500"></div>
                   Starting...
                 </Button>
               ) : (
@@ -478,9 +478,9 @@ export function QRScanner() {
                   onClick={stopCamera} 
                   variant="outline" 
                   size="sm"
-                  className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+                  className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 text-xs sm:text-sm"
                 >
-                  <CameraOff className="w-4 h-4 mr-2" />
+                  <CameraOff className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                   Stop Camera
                 </Button>
               )}
@@ -502,8 +502,8 @@ export function QRScanner() {
                 autoPlay
                 playsInline
                 muted
-                className="w-full h-80 bg-zinc-950 rounded-lg object-cover transition-opacity duration-300"
-                style={{ minHeight: '320px' }}
+                className="w-full h-64 sm:h-80 bg-zinc-950 rounded-lg object-cover transition-opacity duration-300"
+                style={{ minHeight: '256px' }}
                 onLoadedMetadata={() => console.log('Video metadata loaded')}
                 onCanPlay={() => console.log('Video can play')}
                 onError={(e) => console.error('Video error:', e)}
@@ -605,7 +605,7 @@ export function QRScanner() {
 
 
         {cameraActive && (
-          <div className="flex space-x-2 animate-fade-in-up">
+          <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 animate-fade-in-up">
             <Button 
               onClick={async () => {
                 if (scannerRef.current && videoRef.current) {
@@ -663,17 +663,17 @@ export function QRScanner() {
                 }
               }}
               disabled={loading}
-              className="flex-1 bg-white text-black hover:bg-gray-200 transition-all duration-200"
+              className="flex-1 bg-white text-black hover:bg-gray-200 transition-all duration-200 text-xs sm:text-sm"
             >
-              <Scan className="w-4 h-4 mr-2" />
+              <Scan className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
               {loading ? 'Scanning...' : 'Scan QR Code'}
             </Button>
             <Button 
               variant="outline" 
               onClick={resetScanner}
-              className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200"
+              className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 text-xs sm:text-sm"
             >
-              <RotateCcw className="w-4 h-4 mr-2" />
+              <RotateCcw className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
               Reset
             </Button>
           </div>
@@ -712,7 +712,7 @@ export function QRScanner() {
           </div>
         )}
 
-        <div className="text-sm text-gray-400 mt-4 p-3 bg-zinc-950/50 rounded-lg border border-zinc-800">
+        <div className="text-xs sm:text-sm text-gray-400 mt-3 sm:mt-4 p-2 sm:p-3 bg-zinc-950/50 rounded-lg border border-zinc-800">
           <p><strong className="text-white">How to use:</strong> Start the camera and click &quot;Scan QR Code&quot; when pointing at a QR code.</p>
         </div>
       </CardContent>
