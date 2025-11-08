@@ -214,6 +214,7 @@ export function NotificationBell() {
             </Badge>
           )}
         </Button>
+      </div>
 
       {isOpen && (
         <div className="fixed bottom-4 right-4 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
@@ -329,7 +330,6 @@ export function NotificationBell() {
           </Card>
         </div>
       )}
-      </div>
 
       {/* Permission Prompt - only shows once */}
       {showPermissionPrompt && (
