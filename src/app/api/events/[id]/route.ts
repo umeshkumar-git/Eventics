@@ -109,7 +109,17 @@ export async function DELETE(
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
     }
 
-    // Delete the event
+    // Send cancellation notifications BEFORE deleting the event
+    // This ensures we can still query registrations
+    try {
+      await NotificationTriggers.onEventCancelled(id, event.title)
+      console.log(`✅ Sent cancellation notifications for event: ${event.title}`)
+    } catch (notificationError) {
+      console.error('Error sending cancellation notifications:', notificationError)
+      // Don't fail the deletion if notifications fail
+    }
+
+    // Delete the event (cascade will delete registrations)
     const { error: deleteError } = await supabase
       .from('events')
       .delete()
@@ -117,14 +127,6 @@ export async function DELETE(
 
     if (deleteError) {
       return NextResponse.json({ error: 'Failed to delete event' }, { status: 500 })
-    }
-
-    // Send cancellation notifications
-    try {
-      await NotificationTriggers.onEventCancelled(id, event.title)
-    } catch (notificationError) {
-      console.error('Error sending cancellation notifications:', notificationError)
-      // Don't fail the deletion if notifications fail
     }
 
     return NextResponse.json({ success: true })

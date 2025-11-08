@@ -205,12 +205,19 @@ export default function AdminPage() {
     if (!selectedEvent) return
 
     try {
-      const { error } = await supabase
-        .from('events')
-        .update(formData)
-        .eq('id', selectedEvent.id)
+      // Use the API route to trigger notifications
+      const response = await fetch(`/api/events/${selectedEvent.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData)
+      })
 
-      if (error) throw error
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to update event')
+      }
 
       setIsEditDialogOpen(false)
       setSelectedEvent(null)
@@ -222,15 +229,18 @@ export default function AdminPage() {
   }
 
   const handleDeleteEvent = async (eventId: string) => {
-    if (!confirm('Are you sure you want to delete this event?')) return
+    if (!confirm('Are you sure you want to delete this event? All registered users will be notified.')) return
 
     try {
-      const { error } = await supabase
-        .from('events')
-        .delete()
-        .eq('id', eventId)
+      // Use the API route to trigger notifications
+      const response = await fetch(`/api/events/${eventId}`, {
+        method: 'DELETE',
+      })
 
-      if (error) throw error
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to delete event')
+      }
 
       await loadEvents()
     } catch (error) {
