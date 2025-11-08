@@ -16,90 +16,105 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
   const page = pdfDoc.addPage([842, 595])
   
   // Embed fonts
-  const timesRomanFont = await pdfDoc.embedFont(StandardFonts.TimesRoman)
   const timesRomanBoldFont = await pdfDoc.embedFont(StandardFonts.TimesRomanBold)
   const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica)
   
   const { width, height } = page.getSize()
   
-  // Colors
-  const blue = rgb(0.15, 0.25, 0.69) // #2563eb
-  const lightBlue = rgb(0.38, 0.65, 0.98) // #60a5fa
-  const gray = rgb(0.42, 0.45, 0.50) // #6b7280
-  const darkGray = rgb(0.12, 0.16, 0.22) // #1f2937
+  // Colors - Professional navy and gold scheme
+  const navy = rgb(0.09, 0.20, 0.38) // Dark navy blue
+  const gold = rgb(0.72, 0.53, 0.04) // Gold
+  const darkText = rgb(0.13, 0.13, 0.13) // Almost black
+  const mediumGray = rgb(0.40, 0.40, 0.40) // Medium gray
+  const lightGray = rgb(0.70, 0.70, 0.70) // Light gray
 
-  // Draw borders
+  // Draw outer border
   page.drawRectangle({
     x: 40,
     y: 40,
     width: width - 80,
     height: height - 80,
-    borderColor: blue,
-    borderWidth: 3,
+    borderColor: navy,
+    borderWidth: 4,
   })
   
+  // Draw inner border
   page.drawRectangle({
     x: 50,
     y: 50,
     width: width - 100,
     height: height - 100,
-    borderColor: lightBlue,
-    borderWidth: 1,
+    borderColor: gold,
+    borderWidth: 2,
   })
   
   // Title
-  page.drawText('CERTIFICATE OF ATTENDANCE', {
-    x: width / 2 - 280,
-    y: height - 120,
-    size: 36,
+  const titleText = 'CERTIFICATE OF ATTENDANCE'
+  const titleWidth = timesRomanBoldFont.widthOfTextAtSize(titleText, 38)
+  page.drawText(titleText, {
+    x: width / 2 - titleWidth / 2,
+    y: height - 110,
+    size: 38,
     font: timesRomanBoldFont,
-    color: blue,
+    color: navy,
+  })
+  
+  // Decorative line under title
+  page.drawLine({
+    start: { x: width / 2 - 150, y: height - 125 },
+    end: { x: width / 2 + 150, y: height - 125 },
+    thickness: 2,
+    color: gold,
   })
   
   // Subtitle
-  page.drawText('This is proudly presented to', {
-    x: width / 2 - 120,
-    y: height - 180,
+  const subtitleText = 'This is proudly presented to'
+  const subtitleWidth = helveticaFont.widthOfTextAtSize(subtitleText, 14)
+  page.drawText(subtitleText, {
+    x: width / 2 - subtitleWidth / 2,
+    y: height - 175,
     size: 14,
     font: helveticaFont,
-    color: gray,
+    color: mediumGray,
   })
   
   // Participant name
-  const nameWidth = timesRomanBoldFont.widthOfTextAtSize(data.participantName, 28)
+  const nameWidth = timesRomanBoldFont.widthOfTextAtSize(data.participantName, 32)
   page.drawText(data.participantName, {
     x: width / 2 - nameWidth / 2,
-    y: height - 230,
-    size: 28,
+    y: height - 225,
+    size: 32,
     font: timesRomanBoldFont,
-    color: darkGray,
+    color: darkText,
   })
   
   // Underline for name
   page.drawLine({
-    start: { x: width / 2 - 200, y: height - 240 },
-    end: { x: width / 2 + 200, y: height - 240 },
+    start: { x: width / 2 - 220, y: height - 235 },
+    end: { x: width / 2 + 220, y: height - 235 },
     thickness: 1,
-    color: rgb(0.82, 0.84, 0.86),
+    color: lightGray,
   })
   
   // Recognition text
-  page.drawText('for successfully attending', {
-    x: width / 2 - 100,
-    y: height - 280,
+  const recognitionText = 'for successfully attending'
+  const recognitionWidth = helveticaFont.widthOfTextAtSize(recognitionText, 14)
+  page.drawText(recognitionText, {
+    x: width / 2 - recognitionWidth / 2,
+    y: height - 275,
     size: 14,
     font: helveticaFont,
-    color: gray,
+    color: mediumGray,
   })
   
   // Event title
-  const eventTitleWidth = timesRomanBoldFont.widthOfTextAtSize(data.eventTitle, 22)
+  const eventTitleWidth = timesRomanBoldFont.widthOfTextAtSize(data.eventTitle, 24)
   page.drawText(data.eventTitle, {
     x: width / 2 - eventTitleWidth / 2,
-    y: height - 320,
-    size: 22,
+    y: height - 315,
+    size: 24,
     font: timesRomanBoldFont,
-    color: blue,
+    color: navy,
   })
   
   // Event details
@@ -109,10 +124,10 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
   const detailsWidth = helveticaFont.widthOfTextAtSize(eventDetails, 12)
   page.drawText(eventDetails, {
     x: width / 2 - detailsWidth / 2,
-    y: height - 360,
+    y: height - 355,
     size: 12,
     font: helveticaFont,
-    color: gray,
+    color: mediumGray,
   })
   
   // Certificate ID
@@ -121,41 +136,46 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
     const certIdWidth = helveticaFont.widthOfTextAtSize(certIdText, 8)
     page.drawText(certIdText, {
       x: width / 2 - certIdWidth / 2,
-      y: height - 400,
+      y: height - 390,
       size: 8,
       font: helveticaFont,
-      color: rgb(0.61, 0.64, 0.69),
+      color: lightGray,
     })
   }
   
   // Signature line (left)
+  const sigLineY = 130
   page.drawLine({
-    start: { x: 120, y: 120 },
-    end: { x: 280, y: 120 },
+    start: { x: 150, y: sigLineY },
+    end: { x: 310, y: sigLineY },
     thickness: 1,
-    color: rgb(0.82, 0.84, 0.86),
+    color: lightGray,
   })
-  page.drawText('Authorized Signature', {
-    x: 150,
-    y: 100,
+  const sigText = 'Authorized Signature'
+  const sigTextWidth = helveticaFont.widthOfTextAtSize(sigText, 10)
+  page.drawText(sigText, {
+    x: 230 - sigTextWidth / 2,
+    y: sigLineY - 20,
     size: 10,
     font: helveticaFont,
-    color: gray,
+    color: mediumGray,
   })
   
   // Date line (right)
   page.drawLine({
-    start: { x: width - 280, y: 120 },
-    end: { x: width - 120, y: 120 },
+    start: { x: width - 310, y: sigLineY },
+    end: { x: width - 150, y: sigLineY },
     thickness: 1,
-    color: rgb(0.82, 0.84, 0.86),
+    color: lightGray,
   })
-  page.drawText('Date of Issue', {
-    x: width - 250,
-    y: 100,
+  const dateText = 'Date of Issue'
+  const dateTextWidth = helveticaFont.widthOfTextAtSize(dateText, 10)
+  page.drawText(dateText, {
+    x: width - 230 - dateTextWidth / 2,
+    y: sigLineY - 20,
     size: 10,
     font: helveticaFont,
-    color: gray,
+    color: mediumGray,
   })
   
   const issueDate = new Date().toLocaleDateString('en-US', { 
@@ -163,29 +183,24 @@ export async function generateCertificate(data: CertificateData): Promise<Buffer
     month: 'long', 
     day: 'numeric' 
   })
+  const issueDateWidth = helveticaFont.widthOfTextAtSize(issueDate, 9)
   page.drawText(issueDate, {
-    x: width - 260,
-    y: 85,
+    x: width - 230 - issueDateWidth / 2,
+    y: sigLineY - 35,
     size: 9,
     font: helveticaFont,
-    color: gray,
+    color: mediumGray,
   })
   
   // Organization name at bottom
-  page.drawText('EVENTICS', {
-    x: width / 2 - 40,
-    y: 50,
-    size: 14,
+  const orgText = 'EVENTICS'
+  const orgWidth = timesRomanBoldFont.widthOfTextAtSize(orgText, 16)
+  page.drawText(orgText, {
+    x: width / 2 - orgWidth / 2,
+    y: 70,
+    size: 16,
     font: timesRomanBoldFont,
-    color: blue,
-  })
-  
-  page.drawText('College Event Management System', {
-    x: width / 2 - 100,
-    y: 35,
-    size: 9,
-    font: helveticaFont,
-    color: rgb(0.61, 0.64, 0.69),
+    color: navy,
   })
   
   // Serialize the PDF to bytes
