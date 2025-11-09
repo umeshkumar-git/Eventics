@@ -1,29 +1,12 @@
-import nodemailer from 'nodemailer'
+import { Resend } from 'resend'
 
-// Email configuration
-const EMAIL_USER = process.env.GMAIL_USER
-const EMAIL_PASS = process.env.GMAIL_APP_PASSWORD
+// Email configuration using Resend (serverless-friendly)
+// Get your API key from: https://resend.com/api-keys
+// Free tier: 3,000 emails/month, 100 emails/day
+const RESEND_API_KEY = process.env.RESEND_API_KEY
+const FROM_EMAIL = process.env.FROM_EMAIL || 'onboarding@resend.dev' // Use your verified domain
 
-// Create reusable transporter
-let transporter: nodemailer.Transporter | null = null
-
-function getTransporter() {
-  if (!transporter) {
-    if (!EMAIL_USER || !EMAIL_PASS) {
-      console.error('❌ Email credentials not configured')
-      return null
-    }
-
-    transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: EMAIL_USER,
-        pass: EMAIL_PASS,
-      },
-    })
-  }
-  return transporter
-}
+const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null
 
 export interface EmailOptions {
   to: string
@@ -34,26 +17,31 @@ export interface EmailOptions {
 
 export class EmailService {
   static async sendEmail(options: EmailOptions): Promise<boolean> {
-    try {
-      const transport = getTransporter()
-      if (!transport) {
-        console.error('❌ Email transporter not available')
-        return false
-      }
+    if (!resend) {
+      console.error('❌ Resend not configured. Set RESEND_API_KEY environment variable')
+      return false
+    }
 
-      const mailOptions = {
-        from: `Eventics <${EMAIL_USER}>`,
+    try {
+      console.log(`📧 Sending email to ${options.to}...`)
+      
+      const { data, error } = await resend.emails.send({
+        from: `Eventics <${FROM_EMAIL}>`,
         to: options.to,
         subject: options.subject,
         html: options.html,
-        text: options.text || options.html.replace(/<[^>]*>/g, ''), // Strip HTML for text version
+        text: options.text
+      })
+
+      if (error) {
+        console.error(`❌ Resend error for ${options.to}:`, error)
+        return false
       }
 
-      await transport.sendMail(mailOptions)
-      console.log(`✅ Email sent to ${options.to}`)
+      console.log(`✅ Email sent to ${options.to} (ID: ${data?.id})`)
       return true
     } catch (error) {
-      console.error('❌ Error sending email:', error)
+      console.error(`❌ Email failed for ${options.to}:`, error instanceof Error ? error.message : String(error))
       return false
     }
   }
@@ -61,24 +49,80 @@ export class EmailService {
   static async sendBulkEmails(emails: EmailOptions[]): Promise<number> {
     let successCount = 0
     
-    // Send emails in batches to avoid rate limits
-    const batchSize = 10
+    console.log(`📧 Starting bulk email send: ${emails.length} emails via Resend`)
+    
+    if (!resend) {
+      console.error('❌ Cannot send emails - Resend not configured')
+      return 0
+    }
+    
+    // Resend can handle parallel requests well
+    const batchSize = 10 // Resend is fast, can handle larger batches
     for (let i = 0; i < emails.length; i += batchSize) {
       const batch = emails.slice(i, i + batchSize)
+      const batchNum = Math.floor(i / batchSize) + 1
+      const totalBatches = Math.ceil(emails.length / batchSize)
+      
+      console.log(`📧 Batch ${batchNum}/${totalBatches}: Sending ${batch.length} emails`)
+      
+      // Send batch in parallel
       const results = await Promise.allSettled(
         batch.map(email => this.sendEmail(email))
       )
       
-      successCount += results.filter(r => r.status === 'fulfilled' && r.value).length
+      const batchSuccess = results.filter(r => r.status === 'fulfilled' && r.value).length
+      const batchFailed = batch.length - batchSuccess
+      successCount += batchSuccess
       
-      // Wait a bit between batches to avoid rate limiting
+      if (batchFailed > 0) {
+        console.warn(`⚠️ Batch ${batchNum}: ${batchSuccess} sent, ${batchFailed} failed`)
+      } else {
+        console.log(`✅ Batch ${batchNum}: All ${batchSuccess} emails sent`)
+      }
+      
+      // Small delay between batches (Resend is fast, minimal delay needed)
       if (i + batchSize < emails.length) {
-        await new Promise(resolve => setTimeout(resolve, 1000))
+        await new Promise(resolve => setTimeout(resolve, 100))
       }
     }
     
-    console.log(`✅ Sent ${successCount}/${emails.length} emails successfully`)
+    const failedCount = emails.length - successCount
+    if (failedCount > 0) {
+      console.error(`⚠️ Email summary: ${successCount} sent, ${failedCount} failed`)
+    } else {
+      console.log(`✅ All ${successCount} emails sent successfully`)
+    }
+    
     return successCount
+  }
+
+  // Queue emails via API endpoint for better reliability in serverless
+  static async queueBulkEmails(emails: EmailOptions[]): Promise<boolean> {
+    try {
+      console.log(`📧 Queueing ${emails.length} emails via API...`)
+      
+      const response = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://eventics.vercel.app'}/api/send-emails`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ emails }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Email API returned ${response.status}`)
+      }
+
+      const result = await response.json()
+      console.log(`✅ Emails queued successfully:`, result)
+      return true
+    } catch (error) {
+      console.error('❌ Error queueing emails:', error)
+      // Fallback to direct sending if API fails
+      console.log('📧 Falling back to direct email sending...')
+      await this.sendBulkEmails(emails)
+      return false
+    }
   }
 }
 
@@ -462,16 +506,15 @@ export async function sendCertificateEmail(
   certificateBuffer: Buffer
 ): Promise<boolean> {
   try {
-    const transport = getTransporter()
-    if (!transport) {
-      console.error('❌ Email transporter not available')
+    if (!resend) {
+      console.error('❌ Resend not configured')
       return false
     }
 
     const template = EmailTemplates.certificateReady('Participant', eventTitle)
 
-    const mailOptions = {
-      from: `Eventics <${EMAIL_USER}>`,
+    const { data, error } = await resend.emails.send({
+      from: `Eventics <${FROM_EMAIL}>`,
       to: email,
       subject: template.subject,
       html: template.html,
@@ -479,13 +522,16 @@ export async function sendCertificateEmail(
         {
           filename: `${eventTitle}-certificate.pdf`,
           content: certificateBuffer,
-          contentType: 'application/pdf',
         },
       ],
+    })
+
+    if (error) {
+      console.error('❌ Error sending certificate email:', error)
+      return false
     }
 
-    await transport.sendMail(mailOptions)
-    console.log(`✅ Certificate email sent to ${email}`)
+    console.log(`✅ Certificate email sent to ${email} (ID: ${data?.id})`)
     return true
   } catch (error) {
     console.error('❌ Error sending certificate email:', error)

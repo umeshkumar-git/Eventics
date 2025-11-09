@@ -1,7 +1,28 @@
 // Automatic notification triggers for Eventics events
 import { NotificationTemplates } from './notifications'
 import { supabaseAdmin } from './supabase'
-import { EmailService, EmailTemplates } from './email'
+import { EmailService, EmailTemplates, EmailOptions } from './email'
+
+// Helper to trigger emails without blocking
+async function triggerEmails(emails: EmailOptions[]) {
+  try {
+    const url = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://eventics.vercel.app'}/api/send-emails`
+    
+    // Fire and forget - don't wait for response
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emails }),
+      keepalive: true
+    } as RequestInit).catch(() => {
+      // Silently fail - emails will be logged on the API side
+    })
+    
+    console.log(`📧 Triggered ${emails.length} emails via API`)
+  } catch (error) {
+    console.error('❌ Error triggering emails:', error)
+  }
+}
 
 export class NotificationTriggers {
   // Send notification when new event is created (INSTANT)
@@ -73,10 +94,8 @@ export class NotificationTriggers {
             }
           })
 
-          // Send emails asynchronously
-          EmailService.sendBulkEmails(emails).catch(err => 
-            console.error('❌ Error sending event creation emails:', err)
-          )
+          // Trigger emails without blocking
+          triggerEmails(emails)
         }
       }
     } catch (error) {
@@ -180,12 +199,8 @@ export class NotificationTriggers {
             }
           })
 
-          console.log(`📧 Sending ${emails.length} update emails...`)
-
-          // Send emails asynchronously
-          EmailService.sendBulkEmails(emails)
-            .then(() => console.log(`✅ Event update emails sent successfully`))
-            .catch(err => console.error('❌ Error sending event update emails:', err))
+          // Trigger emails without blocking
+          triggerEmails(emails)
         }
       } else {
         console.log('ℹ️ No registered users found for this event')
@@ -504,12 +519,8 @@ export class NotificationTriggers {
             }
           })
 
-          console.log(`📧 Sending ${emails.length} cancellation emails...`)
-
-          // Send emails asynchronously
-          EmailService.sendBulkEmails(emails)
-            .then(() => console.log(`✅ Event cancellation emails sent successfully`))
-            .catch(err => console.error('❌ Error sending event cancellation emails:', err))
+          // Trigger emails without blocking
+          triggerEmails(emails)
         }
       } else {
         console.log('ℹ️ No registered users found for this event')

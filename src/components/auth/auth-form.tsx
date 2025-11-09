@@ -75,7 +75,6 @@ export function AuthForm() {
             <h1 className="text-5xl font-bold gradient-text mb-2">
               Eventics
             </h1>
-            <p className="text-sm text-gray-400">Event Management Made Simple</p>
           </div>
           <CardTitle className="text-2xl text-white text-center font-bold animate-fade-in-up animate-delay-100">
             {isLogin ? 'Welcome Back' : 'Create Account'}
