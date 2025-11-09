@@ -18,7 +18,10 @@ export interface EmailOptions {
 export class EmailService {
   static async sendEmail(options: EmailOptions): Promise<boolean> {
     if (!resend) {
-      console.error('❌ Resend not configured. Set RESEND_API_KEY environment variable')
+      console.error('❌ Resend not configured!')
+      console.error('❌ RESEND_API_KEY:', RESEND_API_KEY ? 'SET' : 'NOT SET')
+      console.error('❌ Please set RESEND_API_KEY in your environment variables')
+      console.error('❌ Get your API key from: https://resend.com/api-keys')
       return false
     }
 
@@ -50,9 +53,13 @@ export class EmailService {
     let successCount = 0
     
     console.log(`📧 Starting bulk email send: ${emails.length} emails via Resend`)
+    console.log(`📧 Resend configured:`, resend ? 'YES' : 'NO')
+    console.log(`📧 From email:`, FROM_EMAIL)
     
     if (!resend) {
       console.error('❌ Cannot send emails - Resend not configured')
+      console.error('❌ Set RESEND_API_KEY in Vercel environment variables')
+      console.error('❌ Get your API key from: https://resend.com/api-keys')
       return 0
     }
     

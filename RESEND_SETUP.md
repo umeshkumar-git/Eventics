@@ -109,3 +109,8 @@ If you need more, Resend has affordable paid plans starting at $20/month for 50,
 
 - Resend Docs: [resend.com/docs](https://resend.com/docs)
 - Resend Support: [resend.com/support](https://resend.com/support)
+
+
+
+
+REDACTED_RESEND_API_KEY

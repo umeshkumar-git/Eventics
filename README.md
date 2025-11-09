@@ -48,7 +48,11 @@ Create a `.env.local` file with:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+RESEND_API_KEY=your_resend_api_key
+FROM_EMAIL=onboarding@resend.dev
 ```
+
+For email setup, see `RESEND_SETUP.md` for detailed instructions.
 
 4. Set up the database:
 Follow the instructions in `DATABASE-SETUP.md` to:

@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { generateQRCode, createRegistrationData } from '@/lib/qr-generator'
 
-// Force Node.js runtime for nodemailer compatibility
-export const runtime = 'nodejs'
-
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()

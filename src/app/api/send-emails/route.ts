@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log(`📧 Email API: Queuing ${emails.length} emails`)
+    console.log(`📧 Email API: Queuing ${emails.length} emails via Resend`)
 
     // Immediately start sending in background without blocking
     // Use setImmediate or process.nextTick to ensure it runs after response
