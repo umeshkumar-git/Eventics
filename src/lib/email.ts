@@ -4,25 +4,24 @@ import nodemailer from 'nodemailer'
 const EMAIL_USER = process.env.GMAIL_USER
 const EMAIL_PASS = process.env.GMAIL_APP_PASSWORD
 
-// Create reusable transporter
-let transporter: nodemailer.Transporter | null = null
-
+// Create a fresh transporter for each request (serverless-friendly)
 function getTransporter() {
-  if (!transporter) {
-    if (!EMAIL_USER || !EMAIL_PASS) {
-      console.error('❌ Email credentials not configured')
-      return null
-    }
-
-    transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: EMAIL_USER,
-        pass: EMAIL_PASS,
-      },
-    })
+  if (!EMAIL_USER || !EMAIL_PASS) {
+    console.error('❌ Email credentials not configured')
+    return null
   }
-  return transporter
+
+  // Always create a new transporter for serverless environments
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: EMAIL_USER,
+      pass: EMAIL_PASS,
+    },
+    pool: false, // Disable connection pooling for serverless
+    maxConnections: 1,
+    maxMessages: 1,
+  })
 }
 
 export interface EmailOptions {
@@ -34,13 +33,13 @@ export interface EmailOptions {
 
 export class EmailService {
   static async sendEmail(options: EmailOptions): Promise<boolean> {
-    try {
-      const transport = getTransporter()
-      if (!transport) {
-        console.error('❌ Email transporter not available')
-        return false
-      }
+    const transport = getTransporter()
+    if (!transport) {
+      console.error('❌ Email transporter not available')
+      return false
+    }
 
+    try {
       const mailOptions = {
         from: `Eventics <${EMAIL_USER}>`,
         to: options.to,
@@ -55,29 +54,39 @@ export class EmailService {
     } catch (error) {
       console.error('❌ Error sending email:', error)
       return false
+    } finally {
+      // Close the connection after sending (important for serverless)
+      transport.close()
     }
   }
 
   static async sendBulkEmails(emails: EmailOptions[]): Promise<number> {
     let successCount = 0
     
-    // Send emails in batches to avoid rate limits
-    const batchSize = 10
+    console.log(`📧 Starting bulk email send: ${emails.length} emails`)
+    
+    // Send emails in smaller batches for serverless (avoid timeouts)
+    const batchSize = 5
     for (let i = 0; i < emails.length; i += batchSize) {
       const batch = emails.slice(i, i + batchSize)
+      console.log(`📧 Sending batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(emails.length / batchSize)}`)
+      
       const results = await Promise.allSettled(
         batch.map(email => this.sendEmail(email))
       )
       
-      successCount += results.filter(r => r.status === 'fulfilled' && r.value).length
+      const batchSuccess = results.filter(r => r.status === 'fulfilled' && r.value).length
+      successCount += batchSuccess
       
-      // Wait a bit between batches to avoid rate limiting
+      console.log(`✅ Batch complete: ${batchSuccess}/${batch.length} sent`)
+      
+      // Wait between batches to avoid rate limiting and connection issues
       if (i + batchSize < emails.length) {
-        await new Promise(resolve => setTimeout(resolve, 1000))
+        await new Promise(resolve => setTimeout(resolve, 500))
       }
     }
     
-    console.log(`✅ Sent ${successCount}/${emails.length} emails successfully`)
+    console.log(`✅ Bulk email complete: Sent ${successCount}/${emails.length} emails successfully`)
     return successCount
   }
 }
