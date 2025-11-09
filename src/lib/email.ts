@@ -13,7 +13,9 @@ function getTransporter() {
 
   // Always create a new transporter for serverless environments
   return nodemailer.createTransport({
-    service: 'gmail',
+    host: 'smtp.gmail.com',
+    port: 587,
+    secure: false, // Use TLS
     auth: {
       user: EMAIL_USER,
       pass: EMAIL_PASS,
