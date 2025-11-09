@@ -92,23 +92,26 @@ export class NotificationTriggers {
         return
       }
 
+      console.log(`📧 Starting event update notifications for event: ${eventId}`)
+
       // Get event details
-      const { data: event } = await supabaseAdmin
+      const { data: event, error: eventError } = await supabaseAdmin
         .from('events')
         .select('*')
         .eq('id', eventId)
         .single()
 
-      // Get all registered users for this event with their details
+      if (eventError) {
+        console.error('❌ Error fetching event:', eventError)
+        throw eventError
+      }
+
+      console.log(`✅ Event details fetched: ${event.title}`)
+
+      // Get all registered users for this event
       const { data: registrations, error: regError } = await supabaseAdmin
         .from('registrations')
-        .select(`
-          user_id,
-          profiles!inner (
-            email,
-            full_name
-          )
-        `)
+        .select('user_id')
         .eq('event_id', eventId)
 
       if (regError) {
@@ -116,38 +119,54 @@ export class NotificationTriggers {
         throw regError
       }
 
+      console.log(`✅ Found ${registrations?.length || 0} registrations`)
+
       if (registrations && registrations.length > 0) {
-        const changesList = changes.join(', ')
-        const template = NotificationTemplates.eventUpdated(eventTitle, changesList)
-        
-        // Create in-app notifications
-        const notifications = registrations.map(reg => ({
-          user_id: reg.user_id,
-          type: 'event_updated',
-          title: template.title,
-          message: template.message
-        }))
+        // Get user details separately to avoid join issues
+        const userIds = registrations.map(r => r.user_id)
+        const { data: users, error: usersError } = await supabaseAdmin
+          .from('profiles')
+          .select('id, email, full_name')
+          .in('id', userIds)
 
-        const { error: insertError } = await supabaseAdmin
-          .from('notifications')
-          .insert(notifications)
-
-        if (insertError) {
-          console.error('❌ Error inserting notifications:', insertError)
-          throw insertError
+        if (usersError) {
+          console.error('❌ Error fetching user profiles:', usersError)
+          throw usersError
         }
 
-        console.log(`✅ INSTANT: Sent event update notifications to ${registrations.length} registered users`)
+        console.log(`✅ Found ${users?.length || 0} user profiles`)
 
-        // Send email notifications
-        if (event) {
+        if (users && users.length > 0) {
+          const changesList = changes.join(', ')
+          const template = NotificationTemplates.eventUpdated(eventTitle, changesList)
+          
+          // Create in-app notifications
+          const notifications = users.map(user => ({
+            user_id: user.id,
+            type: 'event_updated' as const,
+            title: template.title,
+            message: template.message
+          }))
+
+          const { error: insertError } = await supabaseAdmin
+            .from('notifications')
+            .insert(notifications)
+
+          if (insertError) {
+            console.error('❌ Error inserting notifications:', insertError)
+            throw insertError
+          }
+
+          console.log(`✅ INSTANT: Sent event update notifications to ${users.length} registered users`)
+
+          // Send email notifications
           const eventDate = new Date(event.date).toLocaleDateString('en-US', { 
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
           })
           
-          const emails = registrations.map((reg: any) => {
+          const emails = users.map(user => {
             const emailTemplate = EmailTemplates.eventUpdated(
-              reg.profiles.full_name,
+              user.full_name,
               eventTitle,
               changesList,
               eventDate,
@@ -155,20 +174,25 @@ export class NotificationTriggers {
               event.location
             )
             return {
-              to: reg.profiles.email,
+              to: user.email,
               subject: emailTemplate.subject,
               html: emailTemplate.html
             }
           })
 
+          console.log(`📧 Sending ${emails.length} update emails...`)
+
           // Send emails asynchronously
-          EmailService.sendBulkEmails(emails).catch(err => 
-            console.error('❌ Error sending event update emails:', err)
-          )
+          EmailService.sendBulkEmails(emails)
+            .then(() => console.log(`✅ Event update emails sent successfully`))
+            .catch(err => console.error('❌ Error sending event update emails:', err))
         }
+      } else {
+        console.log('ℹ️ No registered users found for this event')
       }
     } catch (error) {
       console.error('❌ Error sending event update notifications:', error)
+      throw error
     }
   }
 
@@ -415,16 +439,12 @@ export class NotificationTriggers {
         return
       }
 
-      // Get all registered users for this event with their details
+      console.log(`📧 Starting event cancellation notifications for event: ${eventId}`)
+
+      // Get all registered users for this event
       const { data: registrations, error: regError } = await supabaseAdmin
         .from('registrations')
-        .select(`
-          user_id,
-          profiles!inner (
-            email,
-            full_name
-          )
-        `)
+        .select('user_id')
         .eq('event_id', eventId)
 
       if (regError) {
@@ -432,48 +452,71 @@ export class NotificationTriggers {
         throw regError
       }
 
+      console.log(`✅ Found ${registrations?.length || 0} registrations`)
+
       if (registrations && registrations.length > 0) {
-        const template = NotificationTemplates.eventCancelled(eventTitle)
-        
-        // Create in-app notifications
-        const notifications = registrations.map(reg => ({
-          user_id: reg.user_id,
-          type: 'event_cancelled',
-          title: template.title,
-          message: template.message
-        }))
+        // Get user details separately to avoid join issues
+        const userIds = registrations.map(r => r.user_id)
+        const { data: users, error: usersError } = await supabaseAdmin
+          .from('profiles')
+          .select('id, email, full_name')
+          .in('id', userIds)
 
-        const { error: insertError } = await supabaseAdmin
-          .from('notifications')
-          .insert(notifications)
-
-        if (insertError) {
-          console.error('❌ Error inserting notifications:', insertError)
-          throw insertError
+        if (usersError) {
+          console.error('❌ Error fetching user profiles:', usersError)
+          throw usersError
         }
 
-        console.log(`✅ Sent event cancellation notifications to ${registrations.length} users`)
+        console.log(`✅ Found ${users?.length || 0} user profiles`)
 
-        // Send email notifications
-        const emails = registrations.map((reg: any) => {
-          const emailTemplate = EmailTemplates.eventCancelled(
-            reg.profiles.full_name,
-            eventTitle
-          )
-          return {
-            to: reg.profiles.email,
-            subject: emailTemplate.subject,
-            html: emailTemplate.html
+        if (users && users.length > 0) {
+          const template = NotificationTemplates.eventCancelled(eventTitle)
+          
+          // Create in-app notifications
+          const notifications = users.map(user => ({
+            user_id: user.id,
+            type: 'event_cancelled' as const,
+            title: template.title,
+            message: template.message
+          }))
+
+          const { error: insertError } = await supabaseAdmin
+            .from('notifications')
+            .insert(notifications)
+
+          if (insertError) {
+            console.error('❌ Error inserting notifications:', insertError)
+            throw insertError
           }
-        })
 
-        // Send emails asynchronously
-        EmailService.sendBulkEmails(emails).catch(err => 
-          console.error('❌ Error sending event cancellation emails:', err)
-        )
+          console.log(`✅ INSTANT: Sent event cancellation notifications to ${users.length} users`)
+
+          // Send email notifications
+          const emails = users.map(user => {
+            const emailTemplate = EmailTemplates.eventCancelled(
+              user.full_name,
+              eventTitle
+            )
+            return {
+              to: user.email,
+              subject: emailTemplate.subject,
+              html: emailTemplate.html
+            }
+          })
+
+          console.log(`📧 Sending ${emails.length} cancellation emails...`)
+
+          // Send emails asynchronously
+          EmailService.sendBulkEmails(emails)
+            .then(() => console.log(`✅ Event cancellation emails sent successfully`))
+            .catch(err => console.error('❌ Error sending event cancellation emails:', err))
+        }
+      } else {
+        console.log('ℹ️ No registered users found for this event')
       }
     } catch (error) {
       console.error('❌ Error sending event cancellation notifications:', error)
+      throw error
     }
   }
 }
