@@ -26,7 +26,10 @@ export class EmailService {
     }
 
     try {
-      console.log(`📧 Sending email to ${options.to}...`)
+      console.log(`📧 Attempting to send email...`)
+      console.log(`   To: ${options.to}`)
+      console.log(`   From: Eventics <${FROM_EMAIL}>`)
+      console.log(`   Subject: ${options.subject}`)
       
       const { data, error } = await resend.emails.send({
         from: `Eventics <${FROM_EMAIL}>`,
@@ -37,14 +40,21 @@ export class EmailService {
       })
 
       if (error) {
-        console.error(`❌ Resend error for ${options.to}:`, error)
+        console.error(`❌ Resend API error:`, JSON.stringify(error, null, 2))
         return false
       }
 
-      console.log(`✅ Email sent to ${options.to} (ID: ${data?.id})`)
+      console.log(`✅ Email sent successfully!`)
+      console.log(`   Email ID: ${data?.id}`)
+      console.log(`   To: ${options.to}`)
       return true
     } catch (error) {
-      console.error(`❌ Email failed for ${options.to}:`, error instanceof Error ? error.message : String(error))
+      console.error(`❌ Exception while sending email:`)
+      console.error(`   Error:`, error)
+      if (error instanceof Error) {
+        console.error(`   Message: ${error.message}`)
+        console.error(`   Stack: ${error.stack}`)
+      }
       return false
     }
   }

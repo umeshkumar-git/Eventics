@@ -17,23 +17,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log(`📧 Email API: Queuing ${emails.length} emails via Resend`)
+    console.log(`📧 Email API: Received ${emails.length} emails to send`)
+    console.log(`📧 Email API: Starting background send process...`)
 
-    // Immediately start sending in background without blocking
-    // Use setImmediate or process.nextTick to ensure it runs after response
-    if (typeof setImmediate !== 'undefined') {
-      setImmediate(() => {
-        EmailService.sendBulkEmails(emails)
-          .then((count) => console.log(`✅ Sent ${count}/${emails.length} emails`))
-          .catch((err) => console.error(`❌ Email error:`, err))
-      })
-    } else {
-      // Fallback for environments without setImmediate
-      Promise.resolve().then(() => {
-        EmailService.sendBulkEmails(emails)
-          .then((count) => console.log(`✅ Sent ${count}/${emails.length} emails`))
-          .catch((err) => console.error(`❌ Email error:`, err))
-      })
+    // Send emails immediately and wait for completion
+    // This ensures we can see the results in logs
+    try {
+      const count = await EmailService.sendBulkEmails(emails)
+      console.log(`✅ Email API: Completed - ${count}/${emails.length} emails sent`)
+    } catch (err) {
+      console.error(`❌ Email API: Error during send:`, err)
     }
 
     // Return immediately
