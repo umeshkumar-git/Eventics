@@ -9,21 +9,26 @@ const EMAIL_PASS = process.env.GMAIL_APP_PASSWORD
 function getTransporter() {
   if (!EMAIL_USER || !EMAIL_PASS) {
     console.error('❌ Email credentials not configured')
+    console.error(`GMAIL_USER: ${EMAIL_USER ? 'SET' : 'NOT SET'}`)
+    console.error(`GMAIL_APP_PASSWORD: ${EMAIL_PASS ? 'SET' : 'NOT SET'}`)
     return null
   }
 
-  // Always create a new transporter for serverless environments
+  console.log(`📧 Creating email transporter for ${EMAIL_USER}`)
+
+  // Use port 587 with STARTTLS - more reliable in serverless
   const options: SMTPTransport.Options = {
     host: 'smtp.gmail.com',
-    port: 465,
-    secure: true, // Use SSL
+    port: 587,
+    secure: false, // Use STARTTLS
     auth: {
       user: EMAIL_USER,
       pass: EMAIL_PASS,
     },
-    connectionTimeout: 10000, // 10 seconds
-    greetingTimeout: 10000,
-    socketTimeout: 10000,
+    tls: {
+      rejectUnauthorized: true
+    },
+    requireTLS: true
   }
   
   return nodemailer.createTransport(options)
@@ -37,7 +42,7 @@ export interface EmailOptions {
 }
 
 export class EmailService {
-  static async sendEmail(options: EmailOptions, retries = 2): Promise<boolean> {
+  static async sendEmail(options: EmailOptions, retries = 1): Promise<boolean> {
     for (let attempt = 0; attempt <= retries; attempt++) {
       const transport = getTransporter()
       if (!transport) {
@@ -46,6 +51,13 @@ export class EmailService {
       }
 
       try {
+        // Verify connection first
+        if (attempt === 0) {
+          console.log(`🔌 Verifying SMTP connection...`)
+          await transport.verify()
+          console.log(`✅ SMTP connection verified`)
+        }
+
         const mailOptions = {
           from: `Eventics <${EMAIL_USER}>`,
           to: options.to,
@@ -54,38 +66,43 @@ export class EmailService {
           text: options.text || options.html.replace(/<[^>]*>/g, ''), // Strip HTML for text version
         }
 
-        console.log(`📧 Attempting to send email to ${options.to}... (Attempt ${attempt + 1}/${retries + 1})`)
-        const info = await transport.sendMail(mailOptions)
+        console.log(`📧 Sending email to ${options.to}... (Attempt ${attempt + 1}/${retries + 1})`)
+        
+        // Set a timeout for the send operation
+        const sendPromise = transport.sendMail(mailOptions)
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Email send timeout after 30s')), 30000)
+        )
+        
+        const info = await Promise.race([sendPromise, timeoutPromise]) as any
         console.log(`✅ Email sent to ${options.to} (Message ID: ${info.messageId})`)
         
         // Close connection on success
-        try {
-          transport.close()
-        } catch (closeError) {
-          console.error('Error closing transport:', closeError)
-        }
+        transport.close()
         
         return true
       } catch (error) {
         console.error(`❌ Error sending email to ${options.to} (Attempt ${attempt + 1}):`, error)
         
+        if (error instanceof Error) {
+          console.error(`Error name: ${error.name}`)
+          console.error(`Error message: ${error.message}`)
+        }
+        
         // Close connection on error
         try {
           transport.close()
         } catch (closeError) {
-          console.error('Error closing transport:', closeError)
+          // Ignore close errors
         }
         
-        // If this was the last attempt, log full error details
+        // If this was the last attempt, return false
         if (attempt === retries) {
-          if (error instanceof Error) {
-            console.error(`Final error details: ${error.message}`)
-          }
           return false
         }
         
-        // Wait before retrying (exponential backoff)
-        const waitTime = Math.pow(2, attempt) * 1000
+        // Wait before retrying
+        const waitTime = 2000 // 2 seconds
         console.log(`⏳ Waiting ${waitTime}ms before retry...`)
         await new Promise(resolve => setTimeout(resolve, waitTime))
       }
@@ -98,25 +115,26 @@ export class EmailService {
     let successCount = 0
     
     console.log(`📧 Starting bulk email send: ${emails.length} emails`)
+    console.log(`📧 Email config check - User: ${EMAIL_USER ? 'SET' : 'NOT SET'}, Pass: ${EMAIL_PASS ? 'SET' : 'NOT SET'}`)
     
-    // Send emails in smaller batches for serverless (avoid timeouts)
-    const batchSize = 3 // Reduced to 3 for better reliability
-    for (let i = 0; i < emails.length; i += batchSize) {
-      const batch = emails.slice(i, i + batchSize)
-      console.log(`📧 Sending batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(emails.length / batchSize)}`)
+    if (!EMAIL_USER || !EMAIL_PASS) {
+      console.error('❌ Cannot send emails - credentials not configured')
+      return 0
+    }
+    
+    // Send emails one at a time for maximum reliability
+    for (let i = 0; i < emails.length; i++) {
+      const email = emails[i]
+      console.log(`📧 Sending email ${i + 1}/${emails.length} to ${email.to}`)
       
-      const results = await Promise.allSettled(
-        batch.map(email => this.sendEmail(email))
-      )
+      const success = await this.sendEmail(email)
+      if (success) {
+        successCount++
+      }
       
-      const batchSuccess = results.filter(r => r.status === 'fulfilled' && r.value).length
-      successCount += batchSuccess
-      
-      console.log(`✅ Batch complete: ${batchSuccess}/${batch.length} sent`)
-      
-      // Wait between batches to avoid rate limiting and connection issues
-      if (i + batchSize < emails.length) {
-        await new Promise(resolve => setTimeout(resolve, 1000)) // Increased delay
+      // Small delay between emails to avoid rate limiting
+      if (i < emails.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 500))
       }
     }
     

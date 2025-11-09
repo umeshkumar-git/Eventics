@@ -73,10 +73,11 @@ export class NotificationTriggers {
             }
           })
 
-          // Queue emails asynchronously for better reliability
-          EmailService.queueBulkEmails(emails).catch(err => 
-            console.error('❌ Error queueing event creation emails:', err)
-          )
+          // Send emails directly in background
+          console.log(`📧 Sending ${emails.length} event creation emails...`)
+          EmailService.sendBulkEmails(emails)
+            .then((count) => console.log(`✅ Sent ${count}/${emails.length} event creation emails`))
+            .catch(err => console.error('❌ Error sending event creation emails:', err))
         }
       }
     } catch (error) {
@@ -180,12 +181,12 @@ export class NotificationTriggers {
             }
           })
 
-          console.log(`📧 Queueing ${emails.length} update emails...`)
+          console.log(`📧 Sending ${emails.length} update emails...`)
 
-          // Queue emails asynchronously for better reliability
-          EmailService.queueBulkEmails(emails)
-            .then(() => console.log(`✅ Event update emails queued successfully`))
-            .catch(err => console.error('❌ Error queueing event update emails:', err))
+          // Send emails directly in background
+          EmailService.sendBulkEmails(emails)
+            .then((count) => console.log(`✅ Sent ${count}/${emails.length} event update emails`))
+            .catch(err => console.error('❌ Error sending event update emails:', err))
         }
       } else {
         console.log('ℹ️ No registered users found for this event')
@@ -504,12 +505,12 @@ export class NotificationTriggers {
             }
           })
 
-          console.log(`📧 Queueing ${emails.length} cancellation emails...`)
+          console.log(`📧 Sending ${emails.length} cancellation emails...`)
 
-          // Queue emails asynchronously for better reliability
-          EmailService.queueBulkEmails(emails)
-            .then(() => console.log(`✅ Event cancellation emails queued successfully`))
-            .catch(err => console.error('❌ Error queueing event cancellation emails:', err))
+          // Send emails directly in background
+          EmailService.sendBulkEmails(emails)
+            .then((count) => console.log(`✅ Sent ${count}/${emails.length} event cancellation emails`))
+            .catch(err => console.error('❌ Error sending event cancellation emails:', err))
         }
       } else {
         console.log('ℹ️ No registered users found for this event')
