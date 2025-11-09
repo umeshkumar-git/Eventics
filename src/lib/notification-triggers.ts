@@ -13,9 +13,8 @@ async function triggerEmails(emails: EmailOptions[]) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ emails }),
-      // @ts-ignore - keepalive ensures request completes even if function ends
       keepalive: true
-    }).catch(() => {
+    } as RequestInit).catch(() => {
       // Silently fail - emails will be logged on the API side
     })
     
