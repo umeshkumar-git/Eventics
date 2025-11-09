@@ -88,29 +88,15 @@ export class EmailService {
       return 0
     }
     
-    // IMPORTANT: Resend free tier can only send to verified email (github@vashu.in)
-    // To send to all users, you need to verify a domain at resend.com/domains
-    const VERIFIED_EMAIL = process.env.RESEND_VERIFIED_EMAIL || 'github@vashu.in'
-    
-    console.log(`⚠️ FREE TIER LIMITATION: Can only send to ${VERIFIED_EMAIL}`)
-    console.log(`⚠️ To send to all users, verify a domain at: https://resend.com/domains`)
-    
-    // Filter to only send to verified email for now
-    const filteredEmails = emails.filter(email => email.to === VERIFIED_EMAIL)
-    
-    if (filteredEmails.length === 0) {
-      console.warn(`⚠️ No emails to send - none match verified email: ${VERIFIED_EMAIL}`)
-      console.warn(`⚠️ Original recipients: ${emails.map(e => e.to).join(', ')}`)
-      return 0
-    }
-    
-    console.log(`📧 Sending to ${filteredEmails.length} verified recipients (filtered from ${emails.length})`)
+    // NOTE: Without a verified domain, Resend will reject emails to other addresses
+    // Verify a domain at: https://resend.com/domains
+    console.log(`⚠️ If emails fail: Verify a domain at https://resend.com/domains`)
     
     // Resend free tier: 2 requests per second
-    // Send emails one at a time with 500ms delay (2 per second)
-    for (let i = 0; i < filteredEmails.length; i++) {
-      const email = filteredEmails[i]
-      console.log(`📧 Sending email ${i + 1}/${filteredEmails.length}`)
+    // Send emails one at a time with 600ms delay
+    for (let i = 0; i < emails.length; i++) {
+      const email = emails[i]
+      console.log(`📧 Sending email ${i + 1}/${emails.length}`)
       
       const success = await this.sendEmail(email)
       if (success) {
@@ -118,14 +104,15 @@ export class EmailService {
       }
       
       // Wait 600ms between emails to respect 2 req/sec limit (with buffer)
-      if (i < filteredEmails.length - 1) {
+      if (i < emails.length - 1) {
         await new Promise(resolve => setTimeout(resolve, 600))
       }
     }
     
-    const failedCount = filteredEmails.length - successCount
+    const failedCount = emails.length - successCount
     if (failedCount > 0) {
       console.error(`⚠️ Email summary: ${successCount} sent, ${failedCount} failed`)
+      console.error(`⚠️ If validation_error: Verify a domain at https://resend.com/domains`)
     } else {
       console.log(`✅ All ${successCount} emails sent successfully`)
     }
