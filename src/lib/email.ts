@@ -122,19 +122,25 @@ export class EmailService {
       return 0
     }
     
-    // Send emails one at a time for maximum reliability
-    for (let i = 0; i < emails.length; i++) {
-      const email = emails[i]
-      console.log(`📧 Sending email ${i + 1}/${emails.length} to ${email.to}`)
+    // Send emails in parallel batches for speed
+    const batchSize = 5
+    for (let i = 0; i < emails.length; i += batchSize) {
+      const batch = emails.slice(i, i + batchSize)
+      console.log(`📧 Sending batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(emails.length / batchSize)} (${batch.length} emails)`)
       
-      const success = await this.sendEmail(email)
-      if (success) {
-        successCount++
-      }
+      // Send batch in parallel
+      const results = await Promise.allSettled(
+        batch.map(email => this.sendEmail(email))
+      )
       
-      // Small delay between emails to avoid rate limiting
-      if (i < emails.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 500))
+      const batchSuccess = results.filter(r => r.status === 'fulfilled' && r.value).length
+      successCount += batchSuccess
+      
+      console.log(`✅ Batch complete: ${batchSuccess}/${batch.length} sent`)
+      
+      // Small delay between batches
+      if (i + batchSize < emails.length) {
+        await new Promise(resolve => setTimeout(resolve, 200))
       }
     }
     

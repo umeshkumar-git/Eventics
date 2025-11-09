@@ -20,21 +20,15 @@ export async function POST(request: NextRequest) {
     console.log(`📧 Email API: Received request to send ${emails.length} emails`)
     console.log(`📧 Email credentials configured: ${process.env.GMAIL_USER ? 'YES' : 'NO'}`)
 
-    // For small batches, send synchronously to ensure delivery
-    if (emails.length <= 10) {
-      console.log(`📧 Small batch detected, sending synchronously...`)
-      const successCount = await EmailService.sendBulkEmails(emails)
-      
-      return NextResponse.json({
-        success: true,
-        message: `Sent ${successCount}/${emails.length} emails`,
-        sent: successCount,
-        total: emails.length
-      })
-    }
+    // Return immediately and send emails in background
+    // This prevents the calling function from waiting
+    const response = NextResponse.json({
+      success: true,
+      message: `Email sending initiated for ${emails.length} recipients`,
+      queued: emails.length
+    })
 
-    // For large batches, send asynchronously
-    console.log(`📧 Large batch detected, sending asynchronously...`)
+    // Start sending emails in background (don't await)
     EmailService.sendBulkEmails(emails)
       .then((successCount) => {
         console.log(`✅ Email API: Completed sending ${successCount}/${emails.length} emails`)
@@ -43,12 +37,7 @@ export async function POST(request: NextRequest) {
         console.error('❌ Email API: Error in background email sending:', error)
       })
 
-    // Return immediately to avoid timeout
-    return NextResponse.json({
-      success: true,
-      message: `Email sending initiated for ${emails.length} recipients`,
-      queued: emails.length
-    })
+    return response
 
   } catch (error) {
     console.error('❌ Email API: Error processing request:', error)

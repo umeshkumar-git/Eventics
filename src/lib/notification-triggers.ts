@@ -73,11 +73,15 @@ export class NotificationTriggers {
             }
           })
 
-          // Send emails directly in background
-          console.log(`📧 Sending ${emails.length} event creation emails...`)
-          EmailService.sendBulkEmails(emails)
-            .then((count) => console.log(`✅ Sent ${count}/${emails.length} event creation emails`))
-            .catch(err => console.error('❌ Error sending event creation emails:', err))
+          // Trigger email sending asynchronously (fire and forget)
+          console.log(`📧 Triggering ${emails.length} event creation emails in background...`)
+          
+          // Use fetch to call our email API endpoint (non-blocking)
+          fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://eventics.vercel.app'}/api/send-emails`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emails })
+          }).catch(err => console.error('❌ Error triggering emails:', err))
         }
       }
     } catch (error) {
@@ -181,12 +185,14 @@ export class NotificationTriggers {
             }
           })
 
-          console.log(`📧 Sending ${emails.length} update emails...`)
+          console.log(`📧 Triggering ${emails.length} event update emails in background...`)
 
-          // Send emails directly in background
-          EmailService.sendBulkEmails(emails)
-            .then((count) => console.log(`✅ Sent ${count}/${emails.length} event update emails`))
-            .catch(err => console.error('❌ Error sending event update emails:', err))
+          // Use fetch to call our email API endpoint (non-blocking)
+          fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://eventics.vercel.app'}/api/send-emails`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emails })
+          }).catch(err => console.error('❌ Error triggering emails:', err))
         }
       } else {
         console.log('ℹ️ No registered users found for this event')
@@ -505,12 +511,14 @@ export class NotificationTriggers {
             }
           })
 
-          console.log(`📧 Sending ${emails.length} cancellation emails...`)
+          console.log(`📧 Triggering ${emails.length} event cancellation emails in background...`)
 
-          // Send emails directly in background
-          EmailService.sendBulkEmails(emails)
-            .then((count) => console.log(`✅ Sent ${count}/${emails.length} event cancellation emails`))
-            .catch(err => console.error('❌ Error sending event cancellation emails:', err))
+          // Use fetch to call our email API endpoint (non-blocking)
+          fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://eventics.vercel.app'}/api/send-emails`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emails })
+          }).catch(err => console.error('❌ Error triggering emails:', err))
         }
       } else {
         console.log('ℹ️ No registered users found for this event')
