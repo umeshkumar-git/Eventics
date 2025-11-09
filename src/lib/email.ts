@@ -4,7 +4,9 @@ import { Resend } from 'resend'
 // Get your API key from: https://resend.com/api-keys
 // Free tier: 3,000 emails/month, 100 emails/day
 const RESEND_API_KEY = process.env.RESEND_API_KEY
-const FROM_EMAIL = process.env.FROM_EMAIL || 'onboarding@resend.dev' // Use your verified domain
+// IMPORTANT: Must use onboarding@resend.dev for free tier
+// Custom domains require verification
+const FROM_EMAIL = 'onboarding@resend.dev'
 
 const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null
 
@@ -41,6 +43,18 @@ export class EmailService {
 
       if (error) {
         console.error(`❌ Resend API error:`, JSON.stringify(error, null, 2))
+        
+        // Check for specific error types
+        if (error.message?.includes('429') || error.message?.includes('rate limit')) {
+          console.error(`⚠️ RATE LIMIT: You've hit Resend's daily limit (100 emails/day)`)
+          console.error(`⚠️ Wait 24 hours or upgrade at: https://resend.com/settings/billing`)
+        }
+        
+        if (error.message?.includes('403') || error.message?.includes('forbidden')) {
+          console.error(`⚠️ FORBIDDEN: Check your FROM_EMAIL is set to: onboarding@resend.dev`)
+          console.error(`⚠️ Current FROM_EMAIL: ${FROM_EMAIL}`)
+        }
+        
         return false
       }
 
@@ -65,6 +79,7 @@ export class EmailService {
     console.log(`📧 Starting bulk email send: ${emails.length} emails via Resend`)
     console.log(`📧 Resend configured:`, resend ? 'YES' : 'NO')
     console.log(`📧 From email:`, FROM_EMAIL)
+    console.log(`📧 Rate limit: 2 requests/second - sending sequentially`)
     
     if (!resend) {
       console.error('❌ Cannot send emails - Resend not configured')
@@ -73,37 +88,42 @@ export class EmailService {
       return 0
     }
     
-    // Resend can handle parallel requests well
-    const batchSize = 10 // Resend is fast, can handle larger batches
-    for (let i = 0; i < emails.length; i += batchSize) {
-      const batch = emails.slice(i, i + batchSize)
-      const batchNum = Math.floor(i / batchSize) + 1
-      const totalBatches = Math.ceil(emails.length / batchSize)
+    // IMPORTANT: Resend free tier can only send to verified email (github@vashu.in)
+    // To send to all users, you need to verify a domain at resend.com/domains
+    const VERIFIED_EMAIL = process.env.RESEND_VERIFIED_EMAIL || 'github@vashu.in'
+    
+    console.log(`⚠️ FREE TIER LIMITATION: Can only send to ${VERIFIED_EMAIL}`)
+    console.log(`⚠️ To send to all users, verify a domain at: https://resend.com/domains`)
+    
+    // Filter to only send to verified email for now
+    const filteredEmails = emails.filter(email => email.to === VERIFIED_EMAIL)
+    
+    if (filteredEmails.length === 0) {
+      console.warn(`⚠️ No emails to send - none match verified email: ${VERIFIED_EMAIL}`)
+      console.warn(`⚠️ Original recipients: ${emails.map(e => e.to).join(', ')}`)
+      return 0
+    }
+    
+    console.log(`📧 Sending to ${filteredEmails.length} verified recipients (filtered from ${emails.length})`)
+    
+    // Resend free tier: 2 requests per second
+    // Send emails one at a time with 500ms delay (2 per second)
+    for (let i = 0; i < filteredEmails.length; i++) {
+      const email = filteredEmails[i]
+      console.log(`📧 Sending email ${i + 1}/${filteredEmails.length}`)
       
-      console.log(`📧 Batch ${batchNum}/${totalBatches}: Sending ${batch.length} emails`)
-      
-      // Send batch in parallel
-      const results = await Promise.allSettled(
-        batch.map(email => this.sendEmail(email))
-      )
-      
-      const batchSuccess = results.filter(r => r.status === 'fulfilled' && r.value).length
-      const batchFailed = batch.length - batchSuccess
-      successCount += batchSuccess
-      
-      if (batchFailed > 0) {
-        console.warn(`⚠️ Batch ${batchNum}: ${batchSuccess} sent, ${batchFailed} failed`)
-      } else {
-        console.log(`✅ Batch ${batchNum}: All ${batchSuccess} emails sent`)
+      const success = await this.sendEmail(email)
+      if (success) {
+        successCount++
       }
       
-      // Small delay between batches (Resend is fast, minimal delay needed)
-      if (i + batchSize < emails.length) {
-        await new Promise(resolve => setTimeout(resolve, 100))
+      // Wait 600ms between emails to respect 2 req/sec limit (with buffer)
+      if (i < filteredEmails.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 600))
       }
     }
     
-    const failedCount = emails.length - successCount
+    const failedCount = filteredEmails.length - successCount
     if (failedCount > 0) {
       console.error(`⚠️ Email summary: ${successCount} sent, ${failedCount} failed`)
     } else {
