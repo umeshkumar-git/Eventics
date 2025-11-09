@@ -60,16 +60,21 @@ export async function PUT(
     // Send notifications if there are significant changes
     if (changes.length > 0) {
       try {
-        console.log(`🔔 Sending update notifications for event: ${updatedEvent.title}`)
+        console.log('🔔 Attempting to send event update notifications...')
+        console.log('Event ID:', id)
+        console.log('Event Title:', updatedEvent.title)
+        console.log('Changes:', changes)
+        
         await NotificationTriggers.onEventUpdated(
           id,
           updatedEvent.title,
           changes,
           updatedEvent.created_by
         )
-        console.log(`✅ Update notifications sent successfully`)
+        
+        console.log('✅ Event update notification trigger completed')
       } catch (notificationError) {
-        console.error('❌ Error sending update notifications:', notificationError)
+        console.error('❌ Error sending event update notifications:', notificationError)
         // Don't fail the update if notifications fail
       }
     }
@@ -110,11 +115,15 @@ export async function DELETE(
     // Send cancellation notifications BEFORE deleting the event
     // This ensures we can still query registrations
     try {
-      console.log(`🔔 Sending cancellation notifications for event: ${event.title}`)
+      console.log('🔔 Attempting to send event cancellation notifications...')
+      console.log('Event ID:', id)
+      console.log('Event Title:', event.title)
+      
       await NotificationTriggers.onEventCancelled(id, event.title)
-      console.log(`✅ Sent cancellation notifications for event: ${event.title}`)
+      
+      console.log('✅ Event cancellation notification trigger completed')
     } catch (notificationError) {
-      console.error('❌ Error sending cancellation notifications:', notificationError)
+      console.error('❌ Error sending event cancellation notifications:', notificationError)
       // Don't fail the deletion if notifications fail
     }
 
