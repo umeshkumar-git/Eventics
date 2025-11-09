@@ -21,9 +21,6 @@ function getTransporter() {
       user: EMAIL_USER,
       pass: EMAIL_PASS,
     },
-    pool: false, // Disable connection pooling for serverless
-    maxConnections: 1,
-    maxMessages: 1,
   }
   
   return nodemailer.createTransport(options)
