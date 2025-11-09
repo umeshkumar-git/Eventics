@@ -15,12 +15,15 @@ function getTransporter() {
   // Always create a new transporter for serverless environments
   const options: SMTPTransport.Options = {
     host: 'smtp.gmail.com',
-    port: 587,
-    secure: false, // Use TLS
+    port: 465,
+    secure: true, // Use SSL
     auth: {
       user: EMAIL_USER,
       pass: EMAIL_PASS,
     },
+    connectionTimeout: 10000, // 10 seconds
+    greetingTimeout: 10000,
+    socketTimeout: 10000,
   }
   
   return nodemailer.createTransport(options)
@@ -34,32 +37,61 @@ export interface EmailOptions {
 }
 
 export class EmailService {
-  static async sendEmail(options: EmailOptions): Promise<boolean> {
-    const transport = getTransporter()
-    if (!transport) {
-      console.error('❌ Email transporter not available')
-      return false
-    }
-
-    try {
-      const mailOptions = {
-        from: `Eventics <${EMAIL_USER}>`,
-        to: options.to,
-        subject: options.subject,
-        html: options.html,
-        text: options.text || options.html.replace(/<[^>]*>/g, ''), // Strip HTML for text version
+  static async sendEmail(options: EmailOptions, retries = 2): Promise<boolean> {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const transport = getTransporter()
+      if (!transport) {
+        console.error('❌ Email transporter not available')
+        return false
       }
 
-      await transport.sendMail(mailOptions)
-      console.log(`✅ Email sent to ${options.to}`)
-      return true
-    } catch (error) {
-      console.error('❌ Error sending email:', error)
-      return false
-    } finally {
-      // Close the connection after sending (important for serverless)
-      transport.close()
+      try {
+        const mailOptions = {
+          from: `Eventics <${EMAIL_USER}>`,
+          to: options.to,
+          subject: options.subject,
+          html: options.html,
+          text: options.text || options.html.replace(/<[^>]*>/g, ''), // Strip HTML for text version
+        }
+
+        console.log(`📧 Attempting to send email to ${options.to}... (Attempt ${attempt + 1}/${retries + 1})`)
+        const info = await transport.sendMail(mailOptions)
+        console.log(`✅ Email sent to ${options.to} (Message ID: ${info.messageId})`)
+        
+        // Close connection on success
+        try {
+          transport.close()
+        } catch (closeError) {
+          console.error('Error closing transport:', closeError)
+        }
+        
+        return true
+      } catch (error) {
+        console.error(`❌ Error sending email to ${options.to} (Attempt ${attempt + 1}):`, error)
+        
+        // Close connection on error
+        try {
+          transport.close()
+        } catch (closeError) {
+          console.error('Error closing transport:', closeError)
+        }
+        
+        // If this was the last attempt, log full error details
+        if (attempt === retries) {
+          if (error instanceof Error) {
+            console.error(`Final error details: ${error.message}`)
+          }
+          return false
+        }
+        
+        // Wait before retrying (exponential backoff)
+        const waitTime = Math.pow(2, attempt) * 1000
+        console.log(`⏳ Waiting ${waitTime}ms before retry...`)
+        await new Promise(resolve => setTimeout(resolve, waitTime))
+      }
     }
+    
+    return false
   }
 
   static async sendBulkEmails(emails: EmailOptions[]): Promise<number> {
@@ -68,7 +100,7 @@ export class EmailService {
     console.log(`📧 Starting bulk email send: ${emails.length} emails`)
     
     // Send emails in smaller batches for serverless (avoid timeouts)
-    const batchSize = 5
+    const batchSize = 3 // Reduced to 3 for better reliability
     for (let i = 0; i < emails.length; i += batchSize) {
       const batch = emails.slice(i, i + batchSize)
       console.log(`📧 Sending batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(emails.length / batchSize)}`)
@@ -84,12 +116,41 @@ export class EmailService {
       
       // Wait between batches to avoid rate limiting and connection issues
       if (i + batchSize < emails.length) {
-        await new Promise(resolve => setTimeout(resolve, 500))
+        await new Promise(resolve => setTimeout(resolve, 1000)) // Increased delay
       }
     }
     
     console.log(`✅ Bulk email complete: Sent ${successCount}/${emails.length} emails successfully`)
     return successCount
+  }
+
+  // Queue emails via API endpoint for better reliability in serverless
+  static async queueBulkEmails(emails: EmailOptions[]): Promise<boolean> {
+    try {
+      console.log(`📧 Queueing ${emails.length} emails via API...`)
+      
+      const response = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://eventics.vercel.app'}/api/send-emails`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ emails }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Email API returned ${response.status}`)
+      }
+
+      const result = await response.json()
+      console.log(`✅ Emails queued successfully:`, result)
+      return true
+    } catch (error) {
+      console.error('❌ Error queueing emails:', error)
+      // Fallback to direct sending if API fails
+      console.log('📧 Falling back to direct email sending...')
+      await this.sendBulkEmails(emails)
+      return false
+    }
   }
 }
 
