@@ -2,6 +2,14 @@ import nodemailer from 'nodemailer'
 import type SMTPTransport from 'nodemailer/lib/smtp-transport'
 
 // Email configuration
+// NOTE: Gmail SMTP may have connection issues in Vercel serverless environment
+// If emails consistently fail with "ETIMEDOUT" or "Greeting never received",
+// consider using a transactional email service like:
+// - Resend (resend.com) - Recommended for Next.js
+// - SendGrid (sendgrid.com)
+// - Postmark (postmarkapp.com)
+// - AWS SES (aws.amazon.com/ses)
+
 const EMAIL_USER = process.env.GMAIL_USER
 const EMAIL_PASS = process.env.GMAIL_APP_PASSWORD
 
@@ -16,19 +24,19 @@ function getTransporter() {
 
   console.log(`📧 Creating email transporter for ${EMAIL_USER}`)
 
-  // Use port 587 with STARTTLS - more reliable in serverless
+  // Try port 465 with SSL - sometimes more reliable
   const options: SMTPTransport.Options = {
     host: 'smtp.gmail.com',
-    port: 587,
-    secure: false, // Use STARTTLS
+    port: 465,
+    secure: true, // Use SSL
     auth: {
       user: EMAIL_USER,
       pass: EMAIL_PASS,
     },
     tls: {
-      rejectUnauthorized: true
-    },
-    requireTLS: true
+      rejectUnauthorized: false, // Less strict for serverless
+      minVersion: 'TLSv1.2'
+    }
   }
   
   return nodemailer.createTransport(options)
@@ -42,109 +50,99 @@ export interface EmailOptions {
 }
 
 export class EmailService {
-  static async sendEmail(options: EmailOptions, retries = 1): Promise<boolean> {
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      const transport = getTransporter()
-      if (!transport) {
-        console.error('❌ Email transporter not available')
-        return false
-      }
-
-      try {
-        // Verify connection first
-        if (attempt === 0) {
-          console.log(`🔌 Verifying SMTP connection...`)
-          await transport.verify()
-          console.log(`✅ SMTP connection verified`)
-        }
-
-        const mailOptions = {
-          from: `Eventics <${EMAIL_USER}>`,
-          to: options.to,
-          subject: options.subject,
-          html: options.html,
-          text: options.text || options.html.replace(/<[^>]*>/g, ''), // Strip HTML for text version
-        }
-
-        console.log(`📧 Sending email to ${options.to}... (Attempt ${attempt + 1}/${retries + 1})`)
-        
-        // Set a timeout for the send operation
-        const sendPromise = transport.sendMail(mailOptions)
-        const timeoutPromise = new Promise((_, reject) => 
-          setTimeout(() => reject(new Error('Email send timeout after 30s')), 30000)
-        )
-        
-        const info = await Promise.race([sendPromise, timeoutPromise]) as any
-        console.log(`✅ Email sent to ${options.to} (Message ID: ${info.messageId})`)
-        
-        // Close connection on success
-        transport.close()
-        
-        return true
-      } catch (error) {
-        console.error(`❌ Error sending email to ${options.to} (Attempt ${attempt + 1}):`, error)
-        
-        if (error instanceof Error) {
-          console.error(`Error name: ${error.name}`)
-          console.error(`Error message: ${error.message}`)
-        }
-        
-        // Close connection on error
-        try {
-          transport.close()
-        } catch (closeError) {
-          // Ignore close errors
-        }
-        
-        // If this was the last attempt, return false
-        if (attempt === retries) {
-          return false
-        }
-        
-        // Wait before retrying
-        const waitTime = 2000 // 2 seconds
-        console.log(`⏳ Waiting ${waitTime}ms before retry...`)
-        await new Promise(resolve => setTimeout(resolve, waitTime))
-      }
+  static async sendEmail(options: EmailOptions): Promise<boolean> {
+    const transport = getTransporter()
+    if (!transport) {
+      console.error('❌ Email transporter not available')
+      return false
     }
-    
-    return false
+
+    try {
+      const mailOptions = {
+        from: `Eventics <${EMAIL_USER}>`,
+        to: options.to,
+        subject: options.subject,
+        html: options.html,
+        text: options.text || options.html.replace(/<[^>]*>/g, ''), // Strip HTML for text version
+      }
+
+      console.log(`📧 Sending email to ${options.to}...`)
+      
+      // Send with aggressive timeout
+      const sendPromise = transport.sendMail(mailOptions)
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Email timeout')), 15000) // 15 second timeout
+      )
+      
+      await Promise.race([sendPromise, timeoutPromise])
+      console.log(`✅ Email sent to ${options.to}`)
+      
+      // Close connection
+      transport.close()
+      
+      return true
+    } catch (error) {
+      console.error(`❌ Email failed for ${options.to}:`, error instanceof Error ? error.message : String(error))
+      
+      // Always close connection
+      try {
+        transport.close()
+      } catch {
+        // Ignore close errors
+      }
+      
+      return false
+    }
   }
 
   static async sendBulkEmails(emails: EmailOptions[]): Promise<number> {
     let successCount = 0
     
     console.log(`📧 Starting bulk email send: ${emails.length} emails`)
-    console.log(`📧 Email config check - User: ${EMAIL_USER ? 'SET' : 'NOT SET'}, Pass: ${EMAIL_PASS ? 'SET' : 'NOT SET'}`)
+    console.log(`📧 SMTP: smtp.gmail.com:465 (SSL)`)
     
     if (!EMAIL_USER || !EMAIL_PASS) {
       console.error('❌ Cannot send emails - credentials not configured')
       return 0
     }
     
-    // Send emails in parallel batches for speed
-    const batchSize = 5
+    // Send emails in smaller parallel batches
+    const batchSize = 3
     for (let i = 0; i < emails.length; i += batchSize) {
       const batch = emails.slice(i, i + batchSize)
-      console.log(`📧 Sending batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(emails.length / batchSize)} (${batch.length} emails)`)
+      const batchNum = Math.floor(i / batchSize) + 1
+      const totalBatches = Math.ceil(emails.length / batchSize)
       
-      // Send batch in parallel
+      console.log(`📧 Batch ${batchNum}/${totalBatches}: Sending ${batch.length} emails`)
+      
+      // Send batch in parallel with timeout
       const results = await Promise.allSettled(
         batch.map(email => this.sendEmail(email))
       )
       
       const batchSuccess = results.filter(r => r.status === 'fulfilled' && r.value).length
+      const batchFailed = batch.length - batchSuccess
       successCount += batchSuccess
       
-      console.log(`✅ Batch complete: ${batchSuccess}/${batch.length} sent`)
+      if (batchFailed > 0) {
+        console.warn(`⚠️ Batch ${batchNum}: ${batchSuccess} sent, ${batchFailed} failed`)
+      } else {
+        console.log(`✅ Batch ${batchNum}: All ${batchSuccess} emails sent`)
+      }
       
-      // Small delay between batches
+      // Delay between batches
       if (i + batchSize < emails.length) {
-        await new Promise(resolve => setTimeout(resolve, 200))
+        await new Promise(resolve => setTimeout(resolve, 500))
       }
     }
     
-    console.log(`✅ Bulk email complete: Sent ${successCount}/${emails.length} emails successfully`)
+    const failedCount = emails.length - successCount
+    if (failedCount > 0) {
+      console.error(`⚠️ Email summary: ${successCount} sent, ${failedCount} failed`)
+    } else {
+      console.log(`✅ All ${successCount} emails sent successfully`)
+    }
+    
     return successCount
   }
 

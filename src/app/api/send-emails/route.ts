@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { EmailService, EmailOptions } from '@/lib/email'
 
-// Maximum runtime for this function (Vercel limit is 60s for hobby plan)
+// Maximum runtime for this function
 export const maxDuration = 60
 
 // This endpoint handles email sending asynchronously
@@ -17,32 +17,35 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log(`📧 Email API: Received request to send ${emails.length} emails`)
-    console.log(`📧 Email credentials configured: ${process.env.GMAIL_USER ? 'YES' : 'NO'}`)
+    console.log(`📧 Email API: Queuing ${emails.length} emails`)
 
-    // Return immediately and send emails in background
-    // This prevents the calling function from waiting
-    const response = NextResponse.json({
+    // Immediately start sending in background without blocking
+    // Use setImmediate or process.nextTick to ensure it runs after response
+    if (typeof setImmediate !== 'undefined') {
+      setImmediate(() => {
+        EmailService.sendBulkEmails(emails)
+          .then((count) => console.log(`✅ Sent ${count}/${emails.length} emails`))
+          .catch((err) => console.error(`❌ Email error:`, err))
+      })
+    } else {
+      // Fallback for environments without setImmediate
+      Promise.resolve().then(() => {
+        EmailService.sendBulkEmails(emails)
+          .then((count) => console.log(`✅ Sent ${count}/${emails.length} emails`))
+          .catch((err) => console.error(`❌ Email error:`, err))
+      })
+    }
+
+    // Return immediately
+    return NextResponse.json({
       success: true,
-      message: `Email sending initiated for ${emails.length} recipients`,
       queued: emails.length
     })
 
-    // Start sending emails in background (don't await)
-    EmailService.sendBulkEmails(emails)
-      .then((successCount) => {
-        console.log(`✅ Email API: Completed sending ${successCount}/${emails.length} emails`)
-      })
-      .catch((error) => {
-        console.error('❌ Email API: Error in background email sending:', error)
-      })
-
-    return response
-
   } catch (error) {
-    console.error('❌ Email API: Error processing request:', error)
+    console.error('❌ Email API error:', error)
     return NextResponse.json(
-      { error: 'Failed to process email request' },
+      { error: 'Failed to queue emails' },
       { status: 500 }
     )
   }
