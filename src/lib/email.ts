@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import type SMTPTransport from 'nodemailer/lib/smtp-transport'
 
 // Email configuration
 const EMAIL_USER = process.env.GMAIL_USER
@@ -12,7 +13,7 @@ function getTransporter() {
   }
 
   // Always create a new transporter for serverless environments
-  return nodemailer.createTransport({
+  const options: SMTPTransport.Options = {
     host: 'smtp.gmail.com',
     port: 587,
     secure: false, // Use TLS
@@ -23,7 +24,9 @@ function getTransporter() {
     pool: false, // Disable connection pooling for serverless
     maxConnections: 1,
     maxMessages: 1,
-  })
+  }
+  
+  return nodemailer.createTransport(options)
 }
 
 export interface EmailOptions {
