@@ -4,7 +4,9 @@ import { Resend } from 'resend'
 // Get your API key from: https://resend.com/api-keys
 // Free tier: 3,000 emails/month, 100 emails/day
 const RESEND_API_KEY = process.env.RESEND_API_KEY
-const FROM_EMAIL = process.env.FROM_EMAIL || 'onboarding@resend.dev' // Use your verified domain
+// Use your verified domain email
+// Set FROM_EMAIL in Vercel environment variables (e.g., noreply@yourdomain.com)
+const FROM_EMAIL = process.env.FROM_EMAIL || 'onboarding@resend.dev'
 
 const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null
 
@@ -18,12 +20,18 @@ export interface EmailOptions {
 export class EmailService {
   static async sendEmail(options: EmailOptions): Promise<boolean> {
     if (!resend) {
-      console.error('❌ Resend not configured. Set RESEND_API_KEY environment variable')
+      console.error('❌ Resend not configured!')
+      console.error('❌ RESEND_API_KEY:', RESEND_API_KEY ? 'SET' : 'NOT SET')
+      console.error('❌ Please set RESEND_API_KEY in your environment variables')
+      console.error('❌ Get your API key from: https://resend.com/api-keys')
       return false
     }
 
     try {
-      console.log(`📧 Sending email to ${options.to}...`)
+      console.log(`📧 Attempting to send email...`)
+      console.log(`   To: ${options.to}`)
+      console.log(`   From: Eventics <${FROM_EMAIL}>`)
+      console.log(`   Subject: ${options.subject}`)
       
       const { data, error } = await resend.emails.send({
         from: `Eventics <${FROM_EMAIL}>`,
@@ -34,14 +42,33 @@ export class EmailService {
       })
 
       if (error) {
-        console.error(`❌ Resend error for ${options.to}:`, error)
+        console.error(`❌ Resend API error:`, JSON.stringify(error, null, 2))
+        
+        // Check for specific error types
+        if (error.message?.includes('429') || error.message?.includes('rate limit')) {
+          console.error(`⚠️ RATE LIMIT: You've hit Resend's daily limit (100 emails/day)`)
+          console.error(`⚠️ Wait 24 hours or upgrade at: https://resend.com/settings/billing`)
+        }
+        
+        if (error.message?.includes('403') || error.message?.includes('forbidden')) {
+          console.error(`⚠️ FORBIDDEN: Check your FROM_EMAIL is set to: onboarding@resend.dev`)
+          console.error(`⚠️ Current FROM_EMAIL: ${FROM_EMAIL}`)
+        }
+        
         return false
       }
 
-      console.log(`✅ Email sent to ${options.to} (ID: ${data?.id})`)
+      console.log(`✅ Email sent successfully!`)
+      console.log(`   Email ID: ${data?.id}`)
+      console.log(`   To: ${options.to}`)
       return true
     } catch (error) {
-      console.error(`❌ Email failed for ${options.to}:`, error instanceof Error ? error.message : String(error))
+      console.error(`❌ Exception while sending email:`)
+      console.error(`   Error:`, error)
+      if (error instanceof Error) {
+        console.error(`   Message: ${error.message}`)
+        console.error(`   Stack: ${error.stack}`)
+      }
       return false
     }
   }
@@ -50,45 +77,42 @@ export class EmailService {
     let successCount = 0
     
     console.log(`📧 Starting bulk email send: ${emails.length} emails via Resend`)
+    console.log(`📧 Resend configured:`, resend ? 'YES' : 'NO')
+    console.log(`📧 From email:`, FROM_EMAIL)
+    console.log(`📧 Rate limit: 2 requests/second - sending sequentially`)
     
     if (!resend) {
       console.error('❌ Cannot send emails - Resend not configured')
+      console.error('❌ Set RESEND_API_KEY in Vercel environment variables')
+      console.error('❌ Get your API key from: https://resend.com/api-keys')
       return 0
     }
     
-    // Resend can handle parallel requests well
-    const batchSize = 10 // Resend is fast, can handle larger batches
-    for (let i = 0; i < emails.length; i += batchSize) {
-      const batch = emails.slice(i, i + batchSize)
-      const batchNum = Math.floor(i / batchSize) + 1
-      const totalBatches = Math.ceil(emails.length / batchSize)
+    // NOTE: Without a verified domain, Resend will reject emails to other addresses
+    // Verify a domain at: https://resend.com/domains
+    console.log(`⚠️ If emails fail: Verify a domain at https://resend.com/domains`)
+    
+    // Resend free tier: 2 requests per second
+    // Send emails one at a time with 600ms delay
+    for (let i = 0; i < emails.length; i++) {
+      const email = emails[i]
+      console.log(`📧 Sending email ${i + 1}/${emails.length}`)
       
-      console.log(`📧 Batch ${batchNum}/${totalBatches}: Sending ${batch.length} emails`)
-      
-      // Send batch in parallel
-      const results = await Promise.allSettled(
-        batch.map(email => this.sendEmail(email))
-      )
-      
-      const batchSuccess = results.filter(r => r.status === 'fulfilled' && r.value).length
-      const batchFailed = batch.length - batchSuccess
-      successCount += batchSuccess
-      
-      if (batchFailed > 0) {
-        console.warn(`⚠️ Batch ${batchNum}: ${batchSuccess} sent, ${batchFailed} failed`)
-      } else {
-        console.log(`✅ Batch ${batchNum}: All ${batchSuccess} emails sent`)
+      const success = await this.sendEmail(email)
+      if (success) {
+        successCount++
       }
       
-      // Small delay between batches (Resend is fast, minimal delay needed)
-      if (i + batchSize < emails.length) {
-        await new Promise(resolve => setTimeout(resolve, 100))
+      // Wait 600ms between emails to respect 2 req/sec limit (with buffer)
+      if (i < emails.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 600))
       }
     }
     
     const failedCount = emails.length - successCount
     if (failedCount > 0) {
       console.error(`⚠️ Email summary: ${successCount} sent, ${failedCount} failed`)
+      console.error(`⚠️ If validation_error: Verify a domain at https://resend.com/domains`)
     } else {
       console.log(`✅ All ${successCount} emails sent successfully`)
     }
