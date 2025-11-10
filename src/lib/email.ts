@@ -4,9 +4,9 @@ import { Resend } from 'resend'
 // Get your API key from: https://resend.com/api-keys
 // Free tier: 3,000 emails/month, 100 emails/day
 const RESEND_API_KEY = process.env.RESEND_API_KEY
-// IMPORTANT: Must use onboarding@resend.dev for free tier
-// Custom domains require verification
-const FROM_EMAIL = 'onboarding@resend.dev'
+// Use your verified domain email
+// Set FROM_EMAIL in Vercel environment variables (e.g., noreply@yourdomain.com)
+const FROM_EMAIL = process.env.FROM_EMAIL || 'onboarding@resend.dev'
 
 const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null
 
