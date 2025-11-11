@@ -94,7 +94,7 @@ export function AuthForm() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  placeholder="John Doe"
+                  placeholder="Your Name"
                   className="input-enhanced h-12"
                 />
               </div>
