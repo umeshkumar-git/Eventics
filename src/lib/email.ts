@@ -76,10 +76,14 @@ export class EmailService {
   static async sendBulkEmails(emails: EmailOptions[]): Promise<number> {
     let successCount = 0
     
-    console.log(`📧 Starting bulk email send: ${emails.length} emails via Resend`)
+    console.log(`📧 ========== EMAIL SEND DEBUG ==========`)
+    console.log(`📧 Total emails to send: ${emails.length}`)
     console.log(`📧 Resend configured:`, resend ? 'YES' : 'NO')
-    console.log(`📧 From email:`, FROM_EMAIL)
-    console.log(`📧 Rate limit: 2 requests/second - sending sequentially`)
+    console.log(`📧 RESEND_API_KEY:`, RESEND_API_KEY ? `SET (${RESEND_API_KEY.substring(0, 10)}...)` : 'NOT SET')
+    console.log(`📧 FROM_EMAIL env var:`, process.env.FROM_EMAIL || 'NOT SET')
+    console.log(`📧 FROM_EMAIL being used:`, FROM_EMAIL)
+    console.log(`📧 Recipients:`, emails.map(e => e.to).join(', '))
+    console.log(`📧 ======================================`)
     
     if (!resend) {
       console.error('❌ Cannot send emails - Resend not configured')
