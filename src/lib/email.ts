@@ -60,31 +60,54 @@ export class EmailService {
       
       console.log(`📧 Payload:`, JSON.stringify(payload, null, 2))
       
-      // Use fetch directly instead of SDK (more reliable in serverless)
+      // Use fetch with timeout
       console.log(`📧 Using direct fetch to Resend API...`)
+      console.log(`📧 API endpoint: https://api.resend.com/emails`)
       
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${RESEND_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      })
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 15000) // 15 second timeout
       
-      console.log(`📧 Got response status: ${response.status}`)
-      
-      const responseData = await response.json()
-      console.log(`📧 Response data:`, JSON.stringify(responseData, null, 2))
-      
-      if (!response.ok) {
-        console.error(`❌ Resend API error (${response.status}):`, responseData)
-        return false
-      }
+      try {
+        const response = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${RESEND_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        })
+        
+        clearTimeout(timeoutId)
+        
+        console.log(`📧 Got response status: ${response.status}`)
+        console.log(`📧 Response headers:`, JSON.stringify(Object.fromEntries(response.headers.entries())))
+        
+        const responseData = await response.json()
+        console.log(`📧 Response data:`, JSON.stringify(responseData, null, 2))
+        
+        if (!response.ok) {
+          console.error(`❌ Resend API error (${response.status}):`, responseData)
+          return false
+        }
 
-      console.log(`✅ SUCCESS! Email sent`)
-      console.log(`   Email ID: ${responseData.id}`)
-      return true
+        console.log(`✅ SUCCESS! Email sent`)
+        console.log(`   Email ID: ${responseData.id}`)
+        return true
+      } catch (fetchError) {
+        clearTimeout(timeoutId)
+        if (fetchError instanceof Error && fetchError.name === 'AbortError') {
+          console.error(`❌ Fetch timeout after 15 seconds`)
+          console.error(`❌ This indicates network connectivity issues between Vercel and Resend`)
+          console.error(`❌ Possible causes:`)
+          console.error(`   - Vercel region blocking Resend API`)
+          console.error(`   - Firewall/network restrictions`)
+          console.error(`   - Resend API is down`)
+        } else {
+          console.error(`❌ Fetch error:`, fetchError)
+        }
+        throw fetchError
+      }
     } catch (error) {
       console.error(`❌ EXCEPTION caught:`)
       console.error(error)
