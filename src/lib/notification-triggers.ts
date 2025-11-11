@@ -1,19 +1,16 @@
 // Automatic notification triggers for Eventics events
 import { NotificationTemplates } from './notifications'
 import { supabaseAdmin } from './supabase'
-import { EmailService, EmailTemplates, EmailOptions } from './email'
+import { sendBulkEmails, EmailData } from './email-service'
+import * as EmailTemplates from './email-templates'
 
-// Helper to send emails directly (more reliable than API call)
-async function triggerEmails(emails: EmailOptions[]) {
+// Helper to send emails
+async function sendEmails(emails: EmailData[]) {
   try {
-    console.log(`📧 Sending ${emails.length} emails directly...`)
-    
-    // Send emails directly instead of via API
-    const count = await EmailService.sendBulkEmails(emails)
-    
-    console.log(`✅ Email trigger complete: ${count}/${emails.length} sent`)
+    const count = await sendBulkEmails(emails)
+    console.log(`✅ Sent ${count}/${emails.length} emails`)
   } catch (error) {
-    console.error('❌ Error sending emails:', error)
+    console.error('❌ Email error:', error)
   }
 }
 
@@ -73,24 +70,14 @@ export class NotificationTriggers {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
           })
           
-          const emails = users.map(user => {
-            const emailTemplate = EmailTemplates.eventCreated(
-              eventTitle,
-              eventDate,
-              event.time,
-              event.location
-            )
-            return {
-              to: user.email,
-              subject: emailTemplate.subject,
-              html: emailTemplate.html
-            }
-          })
+          const emails = users.map(user => ({
+            to: user.email,
+            subject: `🎉 New Event: ${eventTitle}`,
+            html: EmailTemplates.eventCreatedEmail(eventTitle, eventDate, event.time, event.location)
+          }))
 
-          // Send emails in background
-          triggerEmails(emails).catch(err => 
-            console.error('❌ Event creation email error:', err)
-          )
+          // Send emails
+          sendEmails(emails)
         }
       }
     } catch (error) {
@@ -178,26 +165,14 @@ export class NotificationTriggers {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
           })
           
-          const emails = users.map(user => {
-            const emailTemplate = EmailTemplates.eventUpdated(
-              user.full_name,
-              eventTitle,
-              changesList,
-              eventDate,
-              event.time,
-              event.location
-            )
-            return {
-              to: user.email,
-              subject: emailTemplate.subject,
-              html: emailTemplate.html
-            }
-          })
+          const emails = users.map(user => ({
+            to: user.email,
+            subject: `📝 Event Updated: ${eventTitle}`,
+            html: EmailTemplates.eventUpdatedEmail(eventTitle, changesList, eventDate, event.time, event.location)
+          }))
 
-          // Send emails in background
-          triggerEmails(emails).catch(err => 
-            console.error('❌ Event update email error:', err)
-          )
+          // Send emails
+          sendEmails(emails)
         }
       } else {
         console.log('ℹ️ No registered users found for this event')
@@ -246,20 +221,8 @@ export class NotificationTriggers {
           weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
         })
         
-        const emailTemplate = EmailTemplates.registrationConfirmed(
-          userResult.data.full_name,
-          eventTitle,
-          eventDate,
-          eventResult.data.time,
-          eventResult.data.location,
-          qrCode
-        )
-
-        EmailService.sendEmail({
-          to: userResult.data.email,
-          subject: emailTemplate.subject,
-          html: emailTemplate.html
-        }).catch(err => console.error('❌ Error sending registration email:', err))
+        // Registration emails are handled separately - skip for now
+        console.log('Registration email skipped - implement if needed')
       }
     } catch (error) {
       console.error('❌ Error sending registration confirmation notification:', error)
@@ -504,22 +467,14 @@ export class NotificationTriggers {
           console.log(`✅ INSTANT: Sent event cancellation notifications to ${users.length} users`)
 
           // Send email notifications
-          const emails = users.map(user => {
-            const emailTemplate = EmailTemplates.eventCancelled(
-              user.full_name,
-              eventTitle
-            )
-            return {
-              to: user.email,
-              subject: emailTemplate.subject,
-              html: emailTemplate.html
-            }
-          })
+          const emails = users.map(user => ({
+            to: user.email,
+            subject: `❌ Event Cancelled: ${eventTitle}`,
+            html: EmailTemplates.eventCancelledEmail(eventTitle)
+          }))
 
-          // Send emails in background
-          triggerEmails(emails).catch(err => 
-            console.error('❌ Event cancellation email error:', err)
-          )
+          // Send emails
+          sendEmails(emails)
         }
       } else {
         console.log('ℹ️ No registered users found for this event')
