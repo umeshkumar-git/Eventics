@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdmin } from '@/lib/auth-server'
-import { EmailService, EmailTemplates } from '@/lib/email'
+import { sendBulkEmails } from '@/lib/email-service'
+import * as EmailTemplates from '@/lib/email-templates'
 
 export async function POST(request: NextRequest) {
   try {
@@ -64,15 +65,14 @@ export async function POST(request: NextRequest) {
 
     console.log(`✅ Sent in-app notifications to ${users.length} users`)
 
-    // Send email notifications in background (don't wait)
-    const emailTemplate = EmailTemplates.bulkNotification(title.trim(), message.trim())
+    // Send email notifications in background
     const emails = users.map(user => ({
       to: user.email,
-      subject: emailTemplate.subject,
-      html: emailTemplate.html
+      subject: `📢 ${title.trim()}`,
+      html: EmailTemplates.bulkNotificationEmail(title.trim(), message.trim())
     }))
 
-    EmailService.sendBulkEmails(emails).catch(err => 
+    sendBulkEmails(emails).catch(err => 
       console.error('❌ Error sending bulk emails:', err)
     )
 
