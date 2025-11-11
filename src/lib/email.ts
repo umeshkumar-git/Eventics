@@ -60,26 +60,30 @@ export class EmailService {
       
       console.log(`📧 Payload:`, JSON.stringify(payload, null, 2))
       
-      // Add timeout to catch hanging requests
-      const sendPromise = resend.emails.send(payload)
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Resend API timeout after 30s')), 30000)
-      )
+      // Use fetch directly instead of SDK (more reliable in serverless)
+      console.log(`📧 Using direct fetch to Resend API...`)
       
-      console.log(`📧 Waiting for Resend response...`)
-      const result = await Promise.race([sendPromise, timeoutPromise]) as any
-      console.log(`📧 Got response from Resend`)
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${RESEND_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      })
       
-      const { data, error } = result
-
-      if (error) {
-        console.error(`❌ Resend returned error:`)
-        console.error(JSON.stringify(error, null, 2))
+      console.log(`📧 Got response status: ${response.status}`)
+      
+      const responseData = await response.json()
+      console.log(`📧 Response data:`, JSON.stringify(responseData, null, 2))
+      
+      if (!response.ok) {
+        console.error(`❌ Resend API error (${response.status}):`, responseData)
         return false
       }
 
       console.log(`✅ SUCCESS! Email sent`)
-      console.log(`   Email ID: ${data?.id}`)
+      console.log(`   Email ID: ${responseData.id}`)
       return true
     } catch (error) {
       console.error(`❌ EXCEPTION caught:`)
