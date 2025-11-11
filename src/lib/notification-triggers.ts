@@ -1,8 +1,7 @@
 // Automatic notification triggers for Eventics events
 import { NotificationTemplates } from './notifications'
 import { supabaseAdmin } from './supabase'
-import { EmailService, EmailOptions } from './email-sendgrid'
-import { EmailTemplates } from './email'
+import { EmailService, EmailTemplates, EmailOptions } from './email'
 
 // Helper to send emails directly (more reliable than API call)
 async function triggerEmails(emails: EmailOptions[]) {

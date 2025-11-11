@@ -24,90 +24,28 @@ export interface EmailOptions {
 
 export class EmailService {
   static async sendEmail(options: EmailOptions): Promise<boolean> {
-    console.log(`\n========== SINGLE EMAIL SEND ==========`)
-    console.log(`RESEND_API_KEY exists:`, !!RESEND_API_KEY)
-    console.log(`RESEND_API_KEY value:`, RESEND_API_KEY ? `${RESEND_API_KEY.substring(0, 15)}...` : 'NOT SET')
-    console.log(`Resend client initialized:`, !!resend)
-    console.log(`FROM_EMAIL:`, FROM_EMAIL)
-    console.log(`TO:`, options.to)
-    console.log(`SUBJECT:`, options.subject)
-    console.log(`=======================================\n`)
-    
-    if (!resend) {
-      console.error('❌ CRITICAL: Resend client is NULL')
-      console.error('❌ This means RESEND_API_KEY is not set in environment')
-      console.error('❌ Check Vercel → Settings → Environment Variables')
+    if (!SENDGRID_API_KEY) {
+      console.error('❌ SENDGRID_API_KEY not set')
       return false
     }
 
     try {
-      console.log(`📧 Calling resend.emails.send()...`)
-      console.log(`📧 Using API key: ${RESEND_API_KEY?.substring(0, 20)}...`)
-      console.log(`📧 Resend client type:`, typeof resend)
-      console.log(`📧 Resend.emails exists:`, !!(resend as any)?.emails)
-      console.log(`📧 Resend.emails.send exists:`, typeof (resend as any)?.emails?.send)
+      console.log(`📧 Sending email via SendGrid to: ${options.to}`)
       
-      const payload = {
-        from: `Eventics <${FROM_EMAIL}>`,
+      const msg = {
         to: options.to,
+        from: FROM_EMAIL,
         subject: options.subject,
         html: options.html,
-        text: options.text
+        text: options.text || options.html.replace(/<[^>]*>/g, '')
       }
-      
-      console.log(`📧 Payload:`, JSON.stringify(payload, null, 2))
-      
-      // Use fetch with timeout
-      console.log(`📧 Using direct fetch to Resend API...`)
-      console.log(`📧 API endpoint: https://api.resend.com/emails`)
-      
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 15000) // 15 second timeout
-      
-      try {
-        const response = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${RESEND_API_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(payload),
-          signal: controller.signal
-        })
-        
-        clearTimeout(timeoutId)
-        
-        console.log(`📧 Got response status: ${response.status}`)
-        console.log(`📧 Response headers:`, JSON.stringify(Object.fromEntries(response.headers.entries())))
-        
-        const responseData = await response.json()
-        console.log(`📧 Response data:`, JSON.stringify(responseData, null, 2))
-        
-        if (!response.ok) {
-          console.error(`❌ Resend API error (${response.status}):`, responseData)
-          return false
-        }
 
-        console.log(`✅ SUCCESS! Email sent`)
-        console.log(`   Email ID: ${responseData.id}`)
-        return true
-      } catch (fetchError) {
-        clearTimeout(timeoutId)
-        if (fetchError instanceof Error && fetchError.name === 'AbortError') {
-          console.error(`❌ Fetch timeout after 15 seconds`)
-          console.error(`❌ This indicates network connectivity issues between Vercel and Resend`)
-          console.error(`❌ Possible causes:`)
-          console.error(`   - Vercel region blocking Resend API`)
-          console.error(`   - Firewall/network restrictions`)
-          console.error(`   - Resend API is down`)
-        } else {
-          console.error(`❌ Fetch error:`, fetchError)
-        }
-        throw fetchError
-      }
+      await sgMail.send(msg)
+      
+      console.log(`✅ Email sent successfully to ${options.to}`)
+      return true
     } catch (error) {
-      console.error(`❌ EXCEPTION caught:`)
-      console.error(error)
+      console.error(`❌ SendGrid error:`, error)
       if (error instanceof Error) {
         console.error(`   Message: ${error.message}`)
       }
@@ -118,82 +56,38 @@ export class EmailService {
   static async sendBulkEmails(emails: EmailOptions[]): Promise<number> {
     let successCount = 0
     
-    console.log(`📧 ========== EMAIL SEND DEBUG ==========`)
-    console.log(`📧 Total emails to send: ${emails.length}`)
-    console.log(`📧 Resend configured:`, resend ? 'YES' : 'NO')
-    console.log(`📧 RESEND_API_KEY:`, RESEND_API_KEY ? `SET (${RESEND_API_KEY.substring(0, 10)}...)` : 'NOT SET')
-    console.log(`📧 FROM_EMAIL env var:`, process.env.FROM_EMAIL || 'NOT SET')
-    console.log(`📧 FROM_EMAIL being used:`, FROM_EMAIL)
-    console.log(`📧 Recipients:`, emails.map(e => e.to).join(', '))
-    console.log(`📧 ======================================`)
+    console.log(`📧 Starting bulk email send: ${emails.length} emails via SendGrid`)
     
-    if (!resend) {
-      console.error('❌ Cannot send emails - Resend not configured')
-      console.error('❌ Set RESEND_API_KEY in Vercel environment variables')
-      console.error('❌ Get your API key from: https://resend.com/api-keys')
+    if (!SENDGRID_API_KEY) {
+      console.error('❌ Cannot send emails - SendGrid not configured')
       return 0
     }
     
-    // NOTE: Without a verified domain, Resend will reject emails to other addresses
-    // Verify a domain at: https://resend.com/domains
-    console.log(`⚠️ If emails fail: Verify a domain at https://resend.com/domains`)
-    
-    // Resend free tier: 2 requests per second
-    // Send emails one at a time with 600ms delay
-    for (let i = 0; i < emails.length; i++) {
-      const email = emails[i]
-      console.log(`📧 Sending email ${i + 1}/${emails.length}`)
+    // SendGrid can handle parallel requests well
+    const batchSize = 10
+    for (let i = 0; i < emails.length; i += batchSize) {
+      const batch = emails.slice(i, i + batchSize)
+      console.log(`📧 Sending batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(emails.length / batchSize)}`)
       
-      const success = await this.sendEmail(email)
-      if (success) {
-        successCount++
-      }
+      const results = await Promise.allSettled(
+        batch.map(email => this.sendEmail(email))
+      )
       
-      // Wait 600ms between emails to respect 2 req/sec limit (with buffer)
-      if (i < emails.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 600))
+      const batchSuccess = results.filter(r => r.status === 'fulfilled' && r.value).length
+      successCount += batchSuccess
+      
+      console.log(`✅ Batch complete: ${batchSuccess}/${batch.length} sent`)
+      
+      // Small delay between batches
+      if (i + batchSize < emails.length) {
+        await new Promise(resolve => setTimeout(resolve, 100))
       }
     }
     
-    const failedCount = emails.length - successCount
-    if (failedCount > 0) {
-      console.error(`⚠️ Email summary: ${successCount} sent, ${failedCount} failed`)
-      console.error(`⚠️ If validation_error: Verify a domain at https://resend.com/domains`)
-    } else {
-      console.log(`✅ All ${successCount} emails sent successfully`)
-    }
-    
+    console.log(`✅ Bulk email complete: Sent ${successCount}/${emails.length} emails successfully`)
     return successCount
   }
 
-  // Queue emails via API endpoint for better reliability in serverless
-  static async queueBulkEmails(emails: EmailOptions[]): Promise<boolean> {
-    try {
-      console.log(`📧 Queueing ${emails.length} emails via API...`)
-      
-      const response = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://eventics.vercel.app'}/api/send-emails`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ emails }),
-      })
-
-      if (!response.ok) {
-        throw new Error(`Email API returned ${response.status}`)
-      }
-
-      const result = await response.json()
-      console.log(`✅ Emails queued successfully:`, result)
-      return true
-    } catch (error) {
-      console.error('❌ Error queueing emails:', error)
-      // Fallback to direct sending if API fails
-      console.log('📧 Falling back to direct email sending...')
-      await this.sendBulkEmails(emails)
-      return false
-    }
-  }
 }
 
 // Email Templates
@@ -576,32 +470,29 @@ export async function sendCertificateEmail(
   certificateBuffer: Buffer
 ): Promise<boolean> {
   try {
-    if (!resend) {
-      console.error('❌ Resend not configured')
+    if (!SENDGRID_API_KEY) {
+      console.error('❌ SendGrid not configured')
       return false
     }
 
     const template = EmailTemplates.certificateReady('Participant', eventTitle)
 
-    const { data, error } = await resend.emails.send({
-      from: `Eventics <${FROM_EMAIL}>`,
+    await sgMail.send({
       to: email,
+      from: FROM_EMAIL,
       subject: template.subject,
       html: template.html,
       attachments: [
         {
           filename: `${eventTitle}-certificate.pdf`,
-          content: certificateBuffer,
+          content: certificateBuffer.toString('base64'),
+          type: 'application/pdf',
+          disposition: 'attachment'
         },
       ],
     })
 
-    if (error) {
-      console.error('❌ Error sending certificate email:', error)
-      return false
-    }
-
-    console.log(`✅ Certificate email sent to ${email} (ID: ${data?.id})`)
+    console.log(`✅ Certificate email sent to ${email}`)
     return true
   } catch (error) {
     console.error('❌ Error sending certificate email:', error)
