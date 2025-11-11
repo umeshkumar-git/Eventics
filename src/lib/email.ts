@@ -8,7 +8,15 @@ const RESEND_API_KEY = process.env.RESEND_API_KEY
 // Set FROM_EMAIL in Vercel environment variables (e.g., noreply@yourdomain.com)
 const FROM_EMAIL = process.env.FROM_EMAIL || 'onboarding@resend.dev'
 
+// Initialize Resend
 const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null
+
+console.log('📧 Resend initialization:', {
+  hasApiKey: !!RESEND_API_KEY,
+  apiKeyPrefix: RESEND_API_KEY?.substring(0, 10),
+  fromEmail: FROM_EMAIL,
+  clientInitialized: !!resend
+})
 
 export interface EmailOptions {
   to: string
@@ -37,6 +45,10 @@ export class EmailService {
 
     try {
       console.log(`📧 Calling resend.emails.send()...`)
+      console.log(`📧 Using API key: ${RESEND_API_KEY?.substring(0, 20)}...`)
+      console.log(`📧 Resend client type:`, typeof resend)
+      console.log(`📧 Resend.emails exists:`, !!(resend as any)?.emails)
+      console.log(`📧 Resend.emails.send exists:`, typeof (resend as any)?.emails?.send)
       
       const payload = {
         from: `Eventics <${FROM_EMAIL}>`,
@@ -48,7 +60,17 @@ export class EmailService {
       
       console.log(`📧 Payload:`, JSON.stringify(payload, null, 2))
       
-      const { data, error } = await resend.emails.send(payload)
+      // Add timeout to catch hanging requests
+      const sendPromise = resend.emails.send(payload)
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Resend API timeout after 30s')), 30000)
+      )
+      
+      console.log(`📧 Waiting for Resend response...`)
+      const result = await Promise.race([sendPromise, timeoutPromise]) as any
+      console.log(`📧 Got response from Resend`)
+      
+      const { data, error } = result
 
       if (error) {
         console.error(`❌ Resend returned error:`)
@@ -62,6 +84,9 @@ export class EmailService {
     } catch (error) {
       console.error(`❌ EXCEPTION caught:`)
       console.error(error)
+      if (error instanceof Error) {
+        console.error(`   Message: ${error.message}`)
+      }
       return false
     }
   }
