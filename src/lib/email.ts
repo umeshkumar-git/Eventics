@@ -19,56 +19,49 @@ export interface EmailOptions {
 
 export class EmailService {
   static async sendEmail(options: EmailOptions): Promise<boolean> {
+    console.log(`\n========== SINGLE EMAIL SEND ==========`)
+    console.log(`RESEND_API_KEY exists:`, !!RESEND_API_KEY)
+    console.log(`RESEND_API_KEY value:`, RESEND_API_KEY ? `${RESEND_API_KEY.substring(0, 15)}...` : 'NOT SET')
+    console.log(`Resend client initialized:`, !!resend)
+    console.log(`FROM_EMAIL:`, FROM_EMAIL)
+    console.log(`TO:`, options.to)
+    console.log(`SUBJECT:`, options.subject)
+    console.log(`=======================================\n`)
+    
     if (!resend) {
-      console.error('❌ Resend not configured!')
-      console.error('❌ RESEND_API_KEY:', RESEND_API_KEY ? 'SET' : 'NOT SET')
-      console.error('❌ Please set RESEND_API_KEY in your environment variables')
-      console.error('❌ Get your API key from: https://resend.com/api-keys')
+      console.error('❌ CRITICAL: Resend client is NULL')
+      console.error('❌ This means RESEND_API_KEY is not set in environment')
+      console.error('❌ Check Vercel → Settings → Environment Variables')
       return false
     }
 
     try {
-      console.log(`📧 Attempting to send email...`)
-      console.log(`   To: ${options.to}`)
-      console.log(`   From: Eventics <${FROM_EMAIL}>`)
-      console.log(`   Subject: ${options.subject}`)
+      console.log(`📧 Calling resend.emails.send()...`)
       
-      const { data, error } = await resend.emails.send({
+      const payload = {
         from: `Eventics <${FROM_EMAIL}>`,
         to: options.to,
         subject: options.subject,
         html: options.html,
         text: options.text
-      })
+      }
+      
+      console.log(`📧 Payload:`, JSON.stringify(payload, null, 2))
+      
+      const { data, error } = await resend.emails.send(payload)
 
       if (error) {
-        console.error(`❌ Resend API error:`, JSON.stringify(error, null, 2))
-        
-        // Check for specific error types
-        if (error.message?.includes('429') || error.message?.includes('rate limit')) {
-          console.error(`⚠️ RATE LIMIT: You've hit Resend's daily limit (100 emails/day)`)
-          console.error(`⚠️ Wait 24 hours or upgrade at: https://resend.com/settings/billing`)
-        }
-        
-        if (error.message?.includes('403') || error.message?.includes('forbidden')) {
-          console.error(`⚠️ FORBIDDEN: Check your FROM_EMAIL is set to: onboarding@resend.dev`)
-          console.error(`⚠️ Current FROM_EMAIL: ${FROM_EMAIL}`)
-        }
-        
+        console.error(`❌ Resend returned error:`)
+        console.error(JSON.stringify(error, null, 2))
         return false
       }
 
-      console.log(`✅ Email sent successfully!`)
+      console.log(`✅ SUCCESS! Email sent`)
       console.log(`   Email ID: ${data?.id}`)
-      console.log(`   To: ${options.to}`)
       return true
     } catch (error) {
-      console.error(`❌ Exception while sending email:`)
-      console.error(`   Error:`, error)
-      if (error instanceof Error) {
-        console.error(`   Message: ${error.message}`)
-        console.error(`   Stack: ${error.stack}`)
-      }
+      console.error(`❌ EXCEPTION caught:`)
+      console.error(error)
       return false
     }
   }
