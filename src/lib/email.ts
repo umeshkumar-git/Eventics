@@ -1,22 +1,19 @@
-import { Resend } from 'resend'
+import sgMail from '@sendgrid/mail'
 
-// Email configuration using Resend (serverless-friendly)
-// Get your API key from: https://resend.com/api-keys
-// Free tier: 3,000 emails/month, 100 emails/day
-const RESEND_API_KEY = process.env.RESEND_API_KEY
-// Use your verified domain email
-// Set FROM_EMAIL in Vercel environment variables (e.g., noreply@yourdomain.com)
-const FROM_EMAIL = process.env.FROM_EMAIL || 'onboarding@resend.dev'
+// Email configuration using SendGrid (works reliably with Vercel)
+// Get your API key from: https://app.sendgrid.com/settings/api_keys
+// Free tier: 100 emails/day
+const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY
+const FROM_EMAIL = process.env.FROM_EMAIL || 'noreply@eventics.vashu.in'
 
-// Initialize Resend
-const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null
-
-console.log('📧 Resend initialization:', {
-  hasApiKey: !!RESEND_API_KEY,
-  apiKeyPrefix: RESEND_API_KEY?.substring(0, 10),
-  fromEmail: FROM_EMAIL,
-  clientInitialized: !!resend
-})
+// Initialize SendGrid
+if (SENDGRID_API_KEY) {
+  sgMail.setApiKey(SENDGRID_API_KEY)
+  console.log('📧 SendGrid initialized successfully')
+  console.log('📧 FROM_EMAIL:', FROM_EMAIL)
+} else {
+  console.error('❌ SENDGRID_API_KEY not set')
+}
 
 export interface EmailOptions {
   to: string
