@@ -65,3 +65,42 @@ export async function sendBulkEmails(emails: EmailData[]): Promise<number> {
   console.log(`✅ Sent ${successCount}/${emails.length} emails`)
   return successCount
 }
+
+// Send certificate email with attachment
+export async function sendCertificateEmail(
+  email: string,
+  eventTitle: string,
+  certificateBuffer: Buffer
+): Promise<boolean> {
+  if (!SENDGRID_API_KEY) {
+    console.error('❌ SENDGRID_API_KEY not configured')
+    return false
+  }
+
+  try {
+    await sgMail.send({
+      to: email,
+      from: FROM_EMAIL,
+      subject: `🏆 Your Certificate: ${eventTitle}`,
+      html: `
+        <h2>🏆 Certificate Ready!</h2>
+        <p>Your certificate for <strong>${eventTitle}</strong> is attached.</p>
+        <p>Thank you for participating!</p>
+      `,
+      attachments: [
+        {
+          content: certificateBuffer.toString('base64'),
+          filename: `${eventTitle}-certificate.pdf`,
+          type: 'application/pdf',
+          disposition: 'attachment'
+        }
+      ]
+    })
+    
+    console.log(`✅ Certificate email sent to ${email}`)
+    return true
+  } catch (error) {
+    console.error(`❌ Certificate email failed:`, error)
+    return false
+  }
+}

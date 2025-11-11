@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { generateCertificate } from '@/lib/certificate'
-import { sendCertificateEmail } from '@/lib/email'
+import { sendCertificateEmail } from '@/lib/email-service'
 
 // Force Node.js runtime for PDFKit compatibility
 export const runtime = 'nodejs'
