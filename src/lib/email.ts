@@ -1,14 +1,19 @@
-import { Resend } from 'resend'
+import sgMail from '@sendgrid/mail'
 
-// Email configuration using Resend (serverless-friendly)
-// Get your API key from: https://resend.com/api-keys
-// Free tier: 3,000 emails/month, 100 emails/day
-const RESEND_API_KEY = process.env.RESEND_API_KEY
-// Use your verified domain email
-// Set FROM_EMAIL in Vercel environment variables (e.g., noreply@yourdomain.com)
-const FROM_EMAIL = process.env.FROM_EMAIL || 'onboarding@resend.dev'
+// Email configuration using SendGrid (works reliably with Vercel)
+// Get your API key from: https://app.sendgrid.com/settings/api_keys
+// Free tier: 100 emails/day
+const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY
+const FROM_EMAIL = process.env.FROM_EMAIL || 'noreply@eventics.vashu.in'
 
-const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null
+// Initialize SendGrid
+if (SENDGRID_API_KEY) {
+  sgMail.setApiKey(SENDGRID_API_KEY)
+  console.log('📧 SendGrid initialized successfully')
+  console.log('📧 FROM_EMAIL:', FROM_EMAIL)
+} else {
+  console.error('❌ SENDGRID_API_KEY not set')
+}
 
 export interface EmailOptions {
   to: string
@@ -19,55 +24,92 @@ export interface EmailOptions {
 
 export class EmailService {
   static async sendEmail(options: EmailOptions): Promise<boolean> {
+    console.log(`\n========== SINGLE EMAIL SEND ==========`)
+    console.log(`RESEND_API_KEY exists:`, !!RESEND_API_KEY)
+    console.log(`RESEND_API_KEY value:`, RESEND_API_KEY ? `${RESEND_API_KEY.substring(0, 15)}...` : 'NOT SET')
+    console.log(`Resend client initialized:`, !!resend)
+    console.log(`FROM_EMAIL:`, FROM_EMAIL)
+    console.log(`TO:`, options.to)
+    console.log(`SUBJECT:`, options.subject)
+    console.log(`=======================================\n`)
+    
     if (!resend) {
-      console.error('❌ Resend not configured!')
-      console.error('❌ RESEND_API_KEY:', RESEND_API_KEY ? 'SET' : 'NOT SET')
-      console.error('❌ Please set RESEND_API_KEY in your environment variables')
-      console.error('❌ Get your API key from: https://resend.com/api-keys')
+      console.error('❌ CRITICAL: Resend client is NULL')
+      console.error('❌ This means RESEND_API_KEY is not set in environment')
+      console.error('❌ Check Vercel → Settings → Environment Variables')
       return false
     }
 
     try {
-      console.log(`📧 Attempting to send email...`)
-      console.log(`   To: ${options.to}`)
-      console.log(`   From: Eventics <${FROM_EMAIL}>`)
-      console.log(`   Subject: ${options.subject}`)
+      console.log(`📧 Calling resend.emails.send()...`)
+      console.log(`📧 Using API key: ${RESEND_API_KEY?.substring(0, 20)}...`)
+      console.log(`📧 Resend client type:`, typeof resend)
+      console.log(`📧 Resend.emails exists:`, !!(resend as any)?.emails)
+      console.log(`📧 Resend.emails.send exists:`, typeof (resend as any)?.emails?.send)
       
-      const { data, error } = await resend.emails.send({
+      const payload = {
         from: `Eventics <${FROM_EMAIL}>`,
         to: options.to,
         subject: options.subject,
         html: options.html,
         text: options.text
-      })
-
-      if (error) {
-        console.error(`❌ Resend API error:`, JSON.stringify(error, null, 2))
-        
-        // Check for specific error types
-        if (error.message?.includes('429') || error.message?.includes('rate limit')) {
-          console.error(`⚠️ RATE LIMIT: You've hit Resend's daily limit (100 emails/day)`)
-          console.error(`⚠️ Wait 24 hours or upgrade at: https://resend.com/settings/billing`)
-        }
-        
-        if (error.message?.includes('403') || error.message?.includes('forbidden')) {
-          console.error(`⚠️ FORBIDDEN: Check your FROM_EMAIL is set to: onboarding@resend.dev`)
-          console.error(`⚠️ Current FROM_EMAIL: ${FROM_EMAIL}`)
-        }
-        
-        return false
       }
+      
+      console.log(`📧 Payload:`, JSON.stringify(payload, null, 2))
+      
+      // Use fetch with timeout
+      console.log(`📧 Using direct fetch to Resend API...`)
+      console.log(`📧 API endpoint: https://api.resend.com/emails`)
+      
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 15000) // 15 second timeout
+      
+      try {
+        const response = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${RESEND_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        })
+        
+        clearTimeout(timeoutId)
+        
+        console.log(`📧 Got response status: ${response.status}`)
+        console.log(`📧 Response headers:`, JSON.stringify(Object.fromEntries(response.headers.entries())))
+        
+        const responseData = await response.json()
+        console.log(`📧 Response data:`, JSON.stringify(responseData, null, 2))
+        
+        if (!response.ok) {
+          console.error(`❌ Resend API error (${response.status}):`, responseData)
+          return false
+        }
 
-      console.log(`✅ Email sent successfully!`)
-      console.log(`   Email ID: ${data?.id}`)
-      console.log(`   To: ${options.to}`)
-      return true
+        console.log(`✅ SUCCESS! Email sent`)
+        console.log(`   Email ID: ${responseData.id}`)
+        return true
+      } catch (fetchError) {
+        clearTimeout(timeoutId)
+        if (fetchError instanceof Error && fetchError.name === 'AbortError') {
+          console.error(`❌ Fetch timeout after 15 seconds`)
+          console.error(`❌ This indicates network connectivity issues between Vercel and Resend`)
+          console.error(`❌ Possible causes:`)
+          console.error(`   - Vercel region blocking Resend API`)
+          console.error(`   - Firewall/network restrictions`)
+          console.error(`   - Resend API is down`)
+        } else {
+          console.error(`❌ Fetch error:`, fetchError)
+        }
+        throw fetchError
+      }
     } catch (error) {
-      console.error(`❌ Exception while sending email:`)
-      console.error(`   Error:`, error)
+      console.error(`❌ EXCEPTION caught:`)
+      console.error(error)
       if (error instanceof Error) {
         console.error(`   Message: ${error.message}`)
-        console.error(`   Stack: ${error.stack}`)
       }
       return false
     }
