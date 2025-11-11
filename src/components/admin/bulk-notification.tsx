@@ -85,7 +85,7 @@ export function BulkNotificationPanel() {
       <CardHeader className="px-4 sm:px-6 pt-4 sm:pt-6">
         <CardTitle className="flex items-center text-base sm:text-lg">
           <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-          Bulk Notifications
+          Email Notifications
         </CardTitle>
         <CardDescription className="text-xs sm:text-sm">
           Send notifications to all users in the system
