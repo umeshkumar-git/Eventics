@@ -4,14 +4,9 @@ import { supabaseAdmin } from './supabase'
 import { sendBulkEmails, EmailData } from './email-service'
 import * as EmailTemplates from './email-templates'
 
-// Helper to send emails
-async function sendEmails(emails: EmailData[]) {
-  try {
-    const count = await sendBulkEmails(emails)
-    console.log(`✅ Sent ${count}/${emails.length} emails`)
-  } catch (error) {
-    console.error('❌ Email error:', error)
-  }
+// Helper to send emails - fire and forget
+function sendEmails(emails: EmailData[]) {
+  sendBulkEmails(emails).catch(() => {})
 }
 
 export class NotificationTriggers {
