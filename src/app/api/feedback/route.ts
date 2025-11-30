@@ -19,16 +19,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Rating must be between 1 and 5' }, { status: 400 })
     }
 
-    // Check if user has attended the event
+    // Check if user is registered for the event (attendance check removed for flexibility)
     const { data: registration, error: regError } = await supabase
       .from('registrations')
-      .select('attended')
+      .select('id')
       .eq('event_id', event_id)
       .eq('user_id', user_id)
       .single()
 
-    if (regError || !registration?.attended) {
-      return NextResponse.json({ error: 'You can only submit feedback for events you attended' }, { status: 403 })
+    if (regError || !registration) {
+      return NextResponse.json({ error: 'You must be registered for this event to submit feedback' }, { status: 403 })
     }
 
     // Check if feedback already exists
