@@ -144,6 +144,21 @@ export class NotificationService {
     }
   }
 
+  // Delete all notifications for a user
+  static async deleteAll(userId: string): Promise<boolean> {
+    try {
+      const { error } = await supabase
+        .from('notifications')
+        .delete()
+        .eq('user_id', userId)
+
+      return !error
+    } catch (error) {
+      console.error('Error deleting all notifications:', error)
+      return false
+    }
+  }
+
   // Subscribe to real-time notifications
   static subscribeToUserNotifications(
     userId: string,

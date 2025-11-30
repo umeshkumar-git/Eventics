@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Bell, X, Check, CheckCheck } from 'lucide-react'
+import { Bell, X, Check, CheckCheck, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -159,6 +159,17 @@ export function NotificationBell() {
     }
   }
 
+  const handleClearAll = async () => {
+    if (!user) return
+    if (!confirm('Are you sure you want to clear all notifications?')) return
+    
+    const success = await NotificationService.deleteAll(user.id)
+    if (success) {
+      setNotifications([])
+      setUnreadCount(0)
+    }
+  }
+
   const handleEnableNotifications = async () => {
     try {
       const permission = await notificationManager.requestPermission()
@@ -236,9 +247,22 @@ export function NotificationBell() {
                       size="sm"
                       onClick={handleMarkAllAsRead}
                       className="text-xs text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors px-2 sm:px-3"
+                      title="Mark all as read"
                     >
                       <CheckCheck className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-1" />
                       <span className="hidden sm:inline">Mark all read</span>
+                    </Button>
+                  )}
+                  {notifications.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleClearAll}
+                      className="text-xs text-gray-400 hover:text-red-400 hover:bg-zinc-800 transition-colors px-2 sm:px-3"
+                      title="Clear all notifications"
+                    >
+                      <Trash2 className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-1" />
+                      <span className="hidden sm:inline">Clear all</span>
                     </Button>
                   )}
                   <Button

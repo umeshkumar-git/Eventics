@@ -434,9 +434,10 @@ export default function Dashboard() {
                                   openFeedbackDialog(event.id, event.title)
                                 }}
                                 variant="outline"
+                                size="sm"
                                 className="w-full bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 text-xs sm:text-sm"
                               >
-                                <MessageSquare className="w-4 h-4 mr-2" />
+                                <MessageSquare className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                                 Give Feedback
                               </Button>
                             )}
@@ -445,13 +446,40 @@ export default function Dashboard() {
                                 Feedback submitted
                               </div>
                             )}
-                            {userProfile && (
-                              <CertificateDownload
-                                eventId={event.id}
-                                eventTitle={event.title}
-                                attended={registration.attended}
-                                userId={user?.id}
-                              />
+                            {userProfile && registration.attended && (
+                              <Button
+                                onClick={async (e) => {
+                                  e.stopPropagation()
+                                  try {
+                                    const response = await fetch('/api/certificates/generate', {
+                                      method: 'POST',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ eventId: event.id, userId: user?.id }),
+                                    })
+                                    if (response.ok) {
+                                      const blob = await response.blob()
+                                      const url = window.URL.createObjectURL(blob)
+                                      const a = document.createElement('a')
+                                      a.href = url
+                                      a.download = `certificate-${event.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.pdf`
+                                      document.body.appendChild(a)
+                                      a.click()
+                                      window.URL.revokeObjectURL(url)
+                                      document.body.removeChild(a)
+                                    } else {
+                                      alert('Failed to download certificate')
+                                    }
+                                  } catch (error) {
+                                    console.error('Error downloading certificate:', error)
+                                    alert('Failed to download certificate')
+                                  }
+                                }}
+                                size="sm"
+                                className="w-full text-xs sm:text-sm"
+                              >
+                                <Download className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
+                                Download Certificate
+                              </Button>
                             )}
                           </div>
                         )}
