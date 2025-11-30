@@ -9,8 +9,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { supabase } from '@/lib/supabase'
 import { getCurrentUser } from '@/lib/auth'
 import { generateQRCode, createRegistrationData } from '@/lib/qr-generator'
-import { Calendar, MapPin, Users, Clock } from 'lucide-react'
+import { Calendar, MapPin, Users, Clock, MessageSquare, Download } from 'lucide-react'
 import { CertificateDownload } from '@/components/certificate-download'
+import { FeedbackDialog } from '@/components/feedback-dialog'
 import Image from 'next/image'
 
 interface Event {
@@ -32,6 +33,11 @@ interface Registration {
   attended: boolean
 }
 
+interface Feedback {
+  id: string
+  event_id: string
+}
+
 interface UserProfile {
   id: string
   full_name: string
@@ -47,6 +53,10 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false)
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState<Feedback[]>([])
+  const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false)
+  const [feedbackEventId, setFeedbackEventId] = useState<string | null>(null)
+  const [feedbackEventTitle, setFeedbackEventTitle] = useState<string>('')
 
   useEffect(() => {
     const loadData = async () => {
@@ -114,6 +124,14 @@ export default function Dashboard() {
 
         if (registrationsError) throw registrationsError
         setRegistrations(registrationsData || [])
+
+        // Load user's submitted feedback
+        const { data: feedbackData } = await supabase
+          .from('feedback')
+          .select('id, event_id')
+          .eq('user_id', currentUser.id)
+        
+        setFeedbackSubmitted(feedbackData || [])
 
         // Set up real-time subscriptions
         const eventsSubscription = supabase
@@ -235,6 +253,48 @@ export default function Dashboard() {
     return eventDateTime < new Date()
   }
 
+  const hasFeedback = (eventId: string) => {
+    return feedbackSubmitted.some(f => f.event_id === eventId)
+  }
+
+  const openFeedbackDialog = (eventId: string, eventTitle: string) => {
+    setFeedbackEventId(eventId)
+    setFeedbackEventTitle(eventTitle)
+    setIsFeedbackDialogOpen(true)
+  }
+
+  const handleFeedbackSubmit = async (rating: number, comment: string) => {
+    if (!feedbackEventId || !user) return
+
+    const response = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        event_id: feedbackEventId,
+        user_id: user.id,
+        rating,
+        comment
+      })
+    })
+
+    if (!response.ok) {
+      const error = await response.json()
+      throw new Error(error.error)
+    }
+
+    const data = await response.json()
+    setFeedbackSubmitted(prev => [...prev, { id: data.feedback.id, event_id: feedbackEventId }])
+  }
+
+  const downloadQRCode = (qrCode: string, eventTitle: string) => {
+    const link = document.createElement('a')
+    link.href = qrCode
+    link.download = `${eventTitle.replace(/\s+/g, '-')}-QR.png`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-zinc-950 via-zinc-900 to-purple-950 flex items-center justify-center relative overflow-hidden">
@@ -344,8 +404,14 @@ export default function Dashboard() {
                         {registration && (
                           <div className="space-y-2 sm:space-y-3 animate-fade-in-up">
                             <div className="text-center">
-                              <p className="text-xs sm:text-sm text-gray-600 mb-2">Your QR Code:</p>
-                              <div className="inline-block p-2 sm:p-3 bg-white rounded-lg hover:scale-105 transition-transform duration-300">
+                              <p className="text-xs sm:text-sm text-gray-600 mb-2">Your QR Code (click to download):</p>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  downloadQRCode(registration.qr_code, event.title)
+                                }}
+                                className="inline-block p-2 sm:p-3 bg-white rounded-lg hover:scale-105 transition-transform duration-300 cursor-pointer group"
+                              >
                                 <Image 
                                   src={registration.qr_code} 
                                   alt="QR Code" 
@@ -353,8 +419,30 @@ export default function Dashboard() {
                                   height={96}
                                   className="mx-auto w-20 h-20 sm:w-32 sm:h-32"
                                 />
-                              </div>
+                                <div className="flex items-center justify-center gap-1 mt-1 text-gray-500 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Download className="w-3 h-3" />
+                                  <span>Download</span>
+                                </div>
+                              </button>
                             </div>
+                            {registration.attended && !hasFeedback(event.id) && (
+                              <Button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  openFeedbackDialog(event.id, event.title)
+                                }}
+                                variant="outline"
+                                className="w-full bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 text-xs sm:text-sm"
+                              >
+                                <MessageSquare className="w-4 h-4 mr-2" />
+                                Give Feedback
+                              </Button>
+                            )}
+                            {registration.attended && hasFeedback(event.id) && (
+                              <div className="text-center text-xs text-gray-500">
+                                Feedback submitted
+                              </div>
+                            )}
                             {userProfile && (
                               <CertificateDownload
                                 eventId={event.id}
@@ -473,6 +561,21 @@ export default function Dashboard() {
                             <Badge className="mb-2 sm:mb-3 bg-white text-black text-xs">Attended</Badge>
                             <p className="text-xs sm:text-sm text-gray-400">You have attended this event</p>
                           </div>
+                          {!hasFeedback(selectedEvent.id) && (
+                            <Button
+                              onClick={() => openFeedbackDialog(selectedEvent.id, selectedEvent.title)}
+                              variant="outline"
+                              className="w-full bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700"
+                            >
+                              <MessageSquare className="w-4 h-4 mr-2" />
+                              Give Feedback
+                            </Button>
+                          )}
+                          {hasFeedback(selectedEvent.id) && (
+                            <div className="text-center text-sm text-gray-500 py-2">
+                              Feedback submitted
+                            </div>
+                          )}
                           {getRegistration(selectedEvent.id) && (
                             <CertificateDownload
                               eventId={selectedEvent.id}
@@ -487,8 +590,14 @@ export default function Dashboard() {
                           <Badge className="mb-2 sm:mb-3 bg-zinc-800 text-white border-zinc-700 text-xs">Registered</Badge>
                           <p className="text-xs sm:text-sm text-gray-400 mb-3 sm:mb-4">You are registered for this event</p>
                           <div className="flex justify-center">
-                            <div className="bg-white p-3 sm:p-4 rounded-lg border border-zinc-800">
-                              <p className="text-xs text-gray-500 mb-2">Your QR Code:</p>
+                            <button
+                              onClick={() => {
+                                const qr = getRegistration(selectedEvent.id)?.qr_code
+                                if (qr) downloadQRCode(qr, selectedEvent.title)
+                              }}
+                              className="bg-white p-3 sm:p-4 rounded-lg border border-zinc-800 hover:scale-105 transition-transform cursor-pointer group"
+                            >
+                              <p className="text-xs text-gray-500 mb-2">Your QR Code (click to download):</p>
                               <Image 
                                 src={getRegistration(selectedEvent.id)?.qr_code || ''} 
                                 alt="Registration QR Code" 
@@ -496,7 +605,11 @@ export default function Dashboard() {
                                 height={150}
                                 className="mx-auto w-32 h-32 sm:w-40 sm:h-40"
                               />
-                            </div>
+                              <div className="flex items-center justify-center gap-1 mt-2 text-gray-500 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Download className="w-3 h-3" />
+                                <span>Download</span>
+                              </div>
+                            </button>
                           </div>
                         </div>
                       )}
@@ -518,6 +631,21 @@ export default function Dashboard() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Feedback Dialog */}
+      {feedbackEventId && (
+        <FeedbackDialog
+          isOpen={isFeedbackDialogOpen}
+          onClose={() => {
+            setIsFeedbackDialogOpen(false)
+            setFeedbackEventId(null)
+          }}
+          eventId={feedbackEventId}
+          eventTitle={feedbackEventTitle}
+          userId={user?.id || ''}
+          onSubmit={handleFeedbackSubmit}
+        />
+      )}
     </div>
   )
 }

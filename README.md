@@ -10,6 +10,7 @@ An event management platform built with Next.js and Supabase. Handles event crea
 - Automatic certificate generation for attendees
 - Email notifications for event updates
 - Analytics dashboard for admins
+- Feedback collection from attendees
 
 ## Tech Stack
 
@@ -119,8 +120,11 @@ The app uses these main tables in Supabase:
 - `events` - Event details
 - `registrations` - User-event registrations
 - `notifications` - User notifications
+- `feedback` - Event feedback from attendees
 
 Check `database-schema.sql` for the full schema including RLS policies and storage setup.
+
+To add the feedback feature, run `feedback-schema.sql` in your Supabase SQL Editor.
 
 ## Deployment
 
