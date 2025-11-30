@@ -124,7 +124,7 @@ export function NotificationBell() {
       console.log('🔔 Subscription status:', status)
     })
 
-    console.log('✅ Real-time subscription channel created')
+    console.log('Real-time subscription channel created')
     return channel
   }
 

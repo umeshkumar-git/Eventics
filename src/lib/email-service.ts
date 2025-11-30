@@ -68,8 +68,8 @@ export async function sendCertificateEmail(
     await sgMail.send({
       to: email,
       from: FROM_EMAIL,
-      subject: `🏆 Your Certificate: ${eventTitle}`,
-      html: `<h2>🏆 Certificate Ready!</h2><p>Your certificate for <strong>${eventTitle}</strong> is attached.</p>`,
+      subject: `Your Certificate: ${eventTitle}`,
+      html: `<h2>Certificate Ready!</h2><p>Your certificate for <strong>${eventTitle}</strong> is attached.</p>`,
       attachments: [{
         content: certificateBuffer.toString('base64'),
         filename: `${eventTitle}-certificate.pdf`,

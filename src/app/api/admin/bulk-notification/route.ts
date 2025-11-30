@@ -63,17 +63,17 @@ export async function POST(request: NextRequest) {
       throw insertError
     }
 
-    console.log(`✅ Sent in-app notifications to ${users.length} users`)
+    console.log(`Sent in-app notifications to ${users.length} users`)
 
     // Send email notifications in background
     const emails = users.map(user => ({
       to: user.email,
-      subject: `📢 ${title.trim()}`,
+      subject: title.trim(),
       html: EmailTemplates.bulkNotificationEmail(title.trim(), message.trim())
     }))
 
     sendBulkEmails(emails).catch(err => 
-      console.error('❌ Error sending bulk emails:', err)
+      console.error('Error sending bulk emails:', err)
     )
 
     return NextResponse.json({

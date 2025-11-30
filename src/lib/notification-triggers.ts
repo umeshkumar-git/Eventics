@@ -14,7 +14,7 @@ export class NotificationTriggers {
   static async onEventCreated(eventId: string, eventTitle: string, createdBy: string) {
     try {
       if (!supabaseAdmin) {
-        console.error('❌ Supabase admin client not configured')
+        console.error('Supabase admin client not configured')
         return
       }
 
@@ -33,7 +33,7 @@ export class NotificationTriggers {
         .limit(1000) // Prevent overwhelming the system
 
       if (usersError) {
-        console.error('❌ Error fetching users:', usersError)
+        console.error('Error fetching users:', usersError)
         throw usersError
       }
 
@@ -53,11 +53,11 @@ export class NotificationTriggers {
           .insert(notifications)
 
         if (insertError) {
-          console.error('❌ Error inserting notifications:', insertError)
+          console.error('Error inserting notifications:', insertError)
           throw insertError
         }
         
-        console.log(`✅ INSTANT: Sent event creation notifications to ${users.length} users`)
+        console.log(`INSTANT: Sent event creation notifications to ${users.length} users`)
 
         // Send email notifications in background (don't wait)
         if (event) {
@@ -67,7 +67,7 @@ export class NotificationTriggers {
           
           const emails = users.map(user => ({
             to: user.email,
-            subject: `🎉 New Event: ${eventTitle}`,
+            subject: `New Event: ${eventTitle}`,
             html: EmailTemplates.eventCreatedEmail(eventTitle, eventDate, event.time, event.location)
           }))
 
@@ -76,7 +76,7 @@ export class NotificationTriggers {
         }
       }
     } catch (error) {
-      console.error('❌ Error sending event creation notifications:', error)
+      console.error('Error sending event creation notifications:', error)
     }
   }
 
@@ -84,11 +84,11 @@ export class NotificationTriggers {
   static async onEventUpdated(eventId: string, eventTitle: string, changes: string[], createdBy: string) {
     try {
       if (!supabaseAdmin) {
-        console.error('❌ Supabase admin client not configured')
+        console.error('Supabase admin client not configured')
         return
       }
 
-      console.log(`📧 Starting event update notifications for event: ${eventId}`)
+      console.log(`Starting event update notifications for event: ${eventId}`)
 
       // Get event details
       const { data: event, error: eventError } = await supabaseAdmin
@@ -98,11 +98,11 @@ export class NotificationTriggers {
         .single()
 
       if (eventError) {
-        console.error('❌ Error fetching event:', eventError)
+        console.error('Error fetching event:', eventError)
         throw eventError
       }
 
-      console.log(`✅ Event details fetched: ${event.title}`)
+      console.log(`Event details fetched: ${event.title}`)
 
       // Get all registered users for this event
       const { data: registrations, error: regError } = await supabaseAdmin
@@ -111,11 +111,11 @@ export class NotificationTriggers {
         .eq('event_id', eventId)
 
       if (regError) {
-        console.error('❌ Error fetching registrations:', regError)
+        console.error('Error fetching registrations:', regError)
         throw regError
       }
 
-      console.log(`✅ Found ${registrations?.length || 0} registrations`)
+      console.log(`Found ${registrations?.length || 0} registrations`)
 
       if (registrations && registrations.length > 0) {
         // Get user details separately to avoid join issues
@@ -126,11 +126,11 @@ export class NotificationTriggers {
           .in('id', userIds)
 
         if (usersError) {
-          console.error('❌ Error fetching user profiles:', usersError)
+          console.error('Error fetching user profiles:', usersError)
           throw usersError
         }
 
-        console.log(`✅ Found ${users?.length || 0} user profiles`)
+        console.log(`Found ${users?.length || 0} user profiles`)
 
         if (users && users.length > 0) {
           const changesList = changes.join(', ')
@@ -149,11 +149,11 @@ export class NotificationTriggers {
             .insert(notifications)
 
           if (insertError) {
-            console.error('❌ Error inserting notifications:', insertError)
+            console.error('Error inserting notifications:', insertError)
             throw insertError
           }
 
-          console.log(`✅ INSTANT: Sent event update notifications to ${users.length} registered users`)
+          console.log(`INSTANT: Sent event update notifications to ${users.length} registered users`)
 
           // Send email notifications
           const eventDate = new Date(event.date).toLocaleDateString('en-US', { 
@@ -162,7 +162,7 @@ export class NotificationTriggers {
           
           const emails = users.map(user => ({
             to: user.email,
-            subject: `📝 Event Updated: ${eventTitle}`,
+            subject: `Event Updated: ${eventTitle}`,
             html: EmailTemplates.eventUpdatedEmail(eventTitle, changesList, eventDate, event.time, event.location)
           }))
 
@@ -170,10 +170,10 @@ export class NotificationTriggers {
           sendEmails(emails)
         }
       } else {
-        console.log('ℹ️ No registered users found for this event')
+        console.log('No registered users found for this event')
       }
     } catch (error) {
-      console.error('❌ Error sending event update notifications:', error)
+      console.error('Error sending event update notifications:', error)
       throw error
     }
   }
@@ -182,7 +182,7 @@ export class NotificationTriggers {
   static async onRegistrationConfirmed(userId: string, eventTitle: string, eventId: string, qrCode?: string) {
     try {
       if (!supabaseAdmin) {
-        console.error('❌ Supabase admin client not configured')
+        console.error('Supabase admin client not configured')
         return
       }
 
@@ -204,11 +204,11 @@ export class NotificationTriggers {
         })
 
       if (error) {
-        console.error('❌ Error inserting notification:', error)
+        console.error('Error inserting notification:', error)
         throw error
       }
 
-      console.log(`✅ INSTANT: Sent registration confirmation to user ${userId}`)
+      console.log(`INSTANT: Sent registration confirmation to user ${userId}`)
 
       // Send email confirmation
       if (userResult.data && eventResult.data && qrCode) {
@@ -220,7 +220,7 @@ export class NotificationTriggers {
         console.log('Registration email skipped - implement if needed')
       }
     } catch (error) {
-      console.error('❌ Error sending registration confirmation notification:', error)
+      console.error('Error sending registration confirmation notification:', error)
     }
   }
 
@@ -228,7 +228,7 @@ export class NotificationTriggers {
   static async onAttendanceMarked(userId: string, eventTitle: string, eventId: string) {
     try {
       if (!supabaseAdmin) {
-        console.error('❌ Supabase admin client not configured')
+        console.error('Supabase admin client not configured')
         return
       }
 
@@ -244,16 +244,16 @@ export class NotificationTriggers {
         })
 
       if (error) {
-        console.error('❌ Error inserting notification:', error)
+        console.error('Error inserting notification:', error)
         throw error
       }
 
       // Trigger certificate ready notification instantly (no delay needed)
       await NotificationTriggers.onCertificateReady(userId, eventTitle, eventId)
 
-      console.log(`✅ INSTANT: Sent attendance confirmation to user ${userId}`)
+      console.log(`INSTANT: Sent attendance confirmation to user ${userId}`)
     } catch (error) {
-      console.error('❌ Error sending attendance confirmation notification:', error)
+      console.error('Error sending attendance confirmation notification:', error)
     }
   }
 
@@ -261,7 +261,7 @@ export class NotificationTriggers {
   static async onCertificateReady(userId: string, eventTitle: string, eventId: string) {
     try {
       if (!supabaseAdmin) {
-        console.error('❌ Supabase admin client not configured')
+        console.error('Supabase admin client not configured')
         return
       }
 
@@ -277,13 +277,13 @@ export class NotificationTriggers {
         })
 
       if (error) {
-        console.error('❌ Error inserting notification:', error)
+        console.error('Error inserting notification:', error)
         throw error
       }
 
-      console.log(`✅ INSTANT: Certificate ready notification sent to user ${userId}`)
+      console.log(`INSTANT: Certificate ready notification sent to user ${userId}`)
     } catch (error) {
-      console.error('❌ Error sending certificate ready notification:', error)
+      console.error('Error sending certificate ready notification:', error)
     }
   }
 
@@ -291,7 +291,7 @@ export class NotificationTriggers {
   static async sendEventReminders() {
     try {
       if (!supabaseAdmin) {
-        console.error('❌ Supabase admin client not configured')
+        console.error('Supabase admin client not configured')
         return
       }
 
@@ -334,7 +334,7 @@ export class NotificationTriggers {
             .insert(notifications)
 
           if (error) {
-            console.error(`❌ Error inserting reminders for event ${event.title}:`, error)
+            console.error(`Error inserting reminders for event ${event.title}:`, error)
           } else {
             console.log(`Sent reminders for event: ${event.title} to ${event.registrations.length} users`)
           }
@@ -358,7 +358,7 @@ export class NotificationTriggers {
   ) {
     try {
       if (!supabaseAdmin) {
-        console.error('❌ Supabase admin client not configured')
+        console.error('Supabase admin client not configured')
         return
       }
 
@@ -373,7 +373,7 @@ export class NotificationTriggers {
       const { data: users, error: usersError } = await query
 
       if (usersError) {
-        console.error('❌ Error fetching users:', usersError)
+        console.error('Error fetching users:', usersError)
         throw usersError
       }
 
@@ -390,7 +390,7 @@ export class NotificationTriggers {
           .insert(notifications)
 
         if (insertError) {
-          console.error('❌ Error inserting notifications:', insertError)
+          console.error('Error inserting notifications:', insertError)
           throw insertError
         }
 
@@ -405,11 +405,11 @@ export class NotificationTriggers {
   static async onEventCancelled(eventId: string, eventTitle: string) {
     try {
       if (!supabaseAdmin) {
-        console.error('❌ Supabase admin client not configured')
+        console.error('Supabase admin client not configured')
         return
       }
 
-      console.log(`📧 Starting event cancellation notifications for event: ${eventId}`)
+      console.log(`Starting event cancellation notifications for event: ${eventId}`)
 
       // Get all registered users for this event
       const { data: registrations, error: regError } = await supabaseAdmin
@@ -418,11 +418,11 @@ export class NotificationTriggers {
         .eq('event_id', eventId)
 
       if (regError) {
-        console.error('❌ Error fetching registrations:', regError)
+        console.error('Error fetching registrations:', regError)
         throw regError
       }
 
-      console.log(`✅ Found ${registrations?.length || 0} registrations`)
+      console.log(`Found ${registrations?.length || 0} registrations`)
 
       if (registrations && registrations.length > 0) {
         // Get user details separately to avoid join issues
@@ -433,11 +433,11 @@ export class NotificationTriggers {
           .in('id', userIds)
 
         if (usersError) {
-          console.error('❌ Error fetching user profiles:', usersError)
+          console.error('Error fetching user profiles:', usersError)
           throw usersError
         }
 
-        console.log(`✅ Found ${users?.length || 0} user profiles`)
+        console.log(`Found ${users?.length || 0} user profiles`)
 
         if (users && users.length > 0) {
           const template = NotificationTemplates.eventCancelled(eventTitle)
@@ -455,16 +455,16 @@ export class NotificationTriggers {
             .insert(notifications)
 
           if (insertError) {
-            console.error('❌ Error inserting notifications:', insertError)
+            console.error('Error inserting notifications:', insertError)
             throw insertError
           }
 
-          console.log(`✅ INSTANT: Sent event cancellation notifications to ${users.length} users`)
+          console.log(`INSTANT: Sent event cancellation notifications to ${users.length} users`)
 
           // Send email notifications
           const emails = users.map(user => ({
             to: user.email,
-            subject: `❌ Event Cancelled: ${eventTitle}`,
+            subject: `Event Cancelled: ${eventTitle}`,
             html: EmailTemplates.eventCancelledEmail(eventTitle)
           }))
 
@@ -472,10 +472,10 @@ export class NotificationTriggers {
           sendEmails(emails)
         }
       } else {
-        console.log('ℹ️ No registered users found for this event')
+        console.log('No registered users found for this event')
       }
     } catch (error) {
-      console.error('❌ Error sending event cancellation notifications:', error)
+      console.error('Error sending event cancellation notifications:', error)
       throw error
     }
   }

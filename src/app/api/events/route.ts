@@ -60,9 +60,9 @@ export async function POST(request: NextRequest) {
       const { NotificationTriggers } = await import('@/lib/notification-triggers')
       await NotificationTriggers.onEventCreated(data.id, data.title, created_by)
       
-      console.log('✅ Event creation notification trigger completed')
+      console.log('Event creation notification trigger completed')
     } catch (notificationError) {
-      console.error('❌ Error sending event creation notifications:', notificationError)
+      console.error('Error sending event creation notifications:', notificationError)
       // Don't fail the event creation if notifications fail
     }
 

@@ -72,9 +72,9 @@ export async function PUT(
           updatedEvent.created_by
         )
         
-        console.log('✅ Event update notification trigger completed')
+        console.log('Event update notification trigger completed')
       } catch (notificationError) {
-        console.error('❌ Error sending event update notifications:', notificationError)
+        console.error('Error sending event update notifications:', notificationError)
         // Don't fail the update if notifications fail
       }
     }
@@ -121,9 +121,9 @@ export async function DELETE(
       
       await NotificationTriggers.onEventCancelled(id, event.title)
       
-      console.log('✅ Event cancellation notification trigger completed')
+      console.log('Event cancellation notification trigger completed')
     } catch (notificationError) {
-      console.error('❌ Error sending event cancellation notifications:', notificationError)
+      console.error('Error sending event cancellation notifications:', notificationError)
       // Don't fail the deletion if notifications fail
     }
 

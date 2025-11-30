@@ -385,7 +385,7 @@ export function QRScanner() {
           if (result.already_attended) {
             showNotification('error', `${result.participant} was already marked as attended`)
           } else {
-            showNotification('success', `✅ ${result.participant} attendance marked successfully!`)
+            showNotification('success', `${result.participant} attendance marked successfully!`)
           }
         } else {
           showNotification('error', result.error || 'Scan failed')

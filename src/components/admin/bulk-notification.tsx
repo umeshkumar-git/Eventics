@@ -68,13 +68,13 @@ export function BulkNotificationPanel() {
   const getTypeInfo = (notificationType: string) => {
     switch (notificationType) {
       case 'announcement':
-        return { color: 'bg-blue-100 text-blue-800', icon: '📢', description: 'General announcements and updates' }
+        return { color: 'bg-blue-100 text-blue-800', description: 'General announcements and updates' }
       case 'maintenance':
-        return { color: 'bg-orange-100 text-orange-800', icon: '🔧', description: 'System maintenance and downtime notices' }
+        return { color: 'bg-orange-100 text-orange-800', description: 'System maintenance and downtime notices' }
       case 'update':
-        return { color: 'bg-green-100 text-green-800', icon: '🆕', description: 'Feature updates and improvements' }
+        return { color: 'bg-green-100 text-green-800', description: 'Feature updates and improvements' }
       default:
-        return { color: 'bg-gray-100 text-gray-800', icon: '📝', description: 'General notification' }
+        return { color: 'bg-gray-100 text-gray-800', description: 'General notification' }
     }
   }
 
@@ -118,29 +118,14 @@ export function BulkNotificationPanel() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="announcement">
-                <div className="flex items-center text-xs sm:text-sm">
-                  <span className="mr-2">📢</span>
-                  Announcement
-                </div>
-              </SelectItem>
-              <SelectItem value="maintenance">
-                <div className="flex items-center text-xs sm:text-sm">
-                  <span className="mr-2">🔧</span>
-                  Maintenance
-                </div>
-              </SelectItem>
-              <SelectItem value="update">
-                <div className="flex items-center text-xs sm:text-sm">
-                  <span className="mr-2">🆕</span>
-                  Update
-                </div>
-              </SelectItem>
+              <SelectItem value="announcement">Announcement</SelectItem>
+              <SelectItem value="maintenance">Maintenance</SelectItem>
+              <SelectItem value="update">Update</SelectItem>
             </SelectContent>
           </Select>
           <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
             <Badge className={`${typeInfo.color} text-xs w-fit`}>
-              {typeInfo.icon} {type.charAt(0).toUpperCase() + type.slice(1)}
+              {type.charAt(0).toUpperCase() + type.slice(1)}
             </Badge>
             <span className="text-xs sm:text-sm text-gray-600">{typeInfo.description}</span>
           </div>
@@ -184,19 +169,16 @@ export function BulkNotificationPanel() {
           <div className="space-y-2">
             <Label className="text-xs sm:text-sm">Preview</Label>
             <div className="p-3 sm:p-4 bg-gray-50 rounded-lg border">
-              <div className="flex items-start space-x-2 sm:space-x-3">
-                <div className="text-xl sm:text-2xl flex-shrink-0">{typeInfo.icon}</div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="font-medium text-gray-900 text-xs sm:text-sm truncate">
-                    {title || 'Notification Title'}
-                  </h4>
-                  <p className="text-xs sm:text-sm text-gray-600 mt-1 line-clamp-2">
-                    {message || 'Notification message will appear here...'}
-                  </p>
-                  <p className="text-[10px] sm:text-xs text-gray-400 mt-1 sm:mt-2">
-                    Just now
-                  </p>
-                </div>
+              <div className="flex-1 min-w-0">
+                <h4 className="font-medium text-gray-900 text-xs sm:text-sm truncate">
+                  {title || 'Notification Title'}
+                </h4>
+                <p className="text-xs sm:text-sm text-gray-600 mt-1 line-clamp-2">
+                  {message || 'Notification message will appear here...'}
+                </p>
+                <p className="text-[10px] sm:text-xs text-gray-400 mt-1 sm:mt-2">
+                  Just now
+                </p>
               </div>
             </div>
           </div>
