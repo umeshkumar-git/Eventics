@@ -230,27 +230,26 @@ export function NotificationBell() {
       {isOpen && (
         <div className="fixed sm:absolute right-2 sm:right-0 top-16 sm:top-full mt-2 w-[calc(100vw-1rem)] sm:w-80 md:w-96 z-50 animate-fade-in-down max-w-md">
           <Card className="bg-zinc-900 border-zinc-800 shadow-2xl">
-            <CardHeader className="pb-3 px-3 sm:px-6 pt-3 sm:pt-6">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base sm:text-lg text-white flex items-center gap-2">
+            <CardHeader className="pb-3 px-3 sm:px-4 pt-3 sm:pt-4">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm sm:text-base text-white flex items-center gap-2 flex-shrink-0">
                   Notifications
                   {unreadCount > 0 && (
-                    <Badge variant="secondary" className="bg-white text-black text-xs">
+                    <Badge variant="secondary" className="bg-white text-black text-[10px] h-5 min-w-5 flex items-center justify-center">
                       {unreadCount}
                     </Badge>
                   )}
                 </CardTitle>
-                <div className="flex items-center space-x-1 sm:space-x-2">
+                <div className="flex items-center gap-1">
                   {unreadCount > 0 && (
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={handleMarkAllAsRead}
-                      className="text-xs text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors px-2 sm:px-3"
+                      className="h-7 w-7 p-0 text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors"
                       title="Mark all as read"
                     >
-                      <CheckCheck className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-1" />
-                      <span className="hidden sm:inline">Mark all read</span>
+                      <CheckCheck className="h-4 w-4" />
                     </Button>
                   )}
                   {notifications.length > 0 && (
@@ -258,18 +257,17 @@ export function NotificationBell() {
                       variant="ghost"
                       size="sm"
                       onClick={handleClearAll}
-                      className="text-xs text-gray-400 hover:text-red-400 hover:bg-zinc-800 transition-colors px-2 sm:px-3"
+                      className="h-7 w-7 p-0 text-gray-400 hover:text-red-400 hover:bg-zinc-800 transition-colors"
                       title="Clear all notifications"
                     >
-                      <Trash2 className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-1" />
-                      <span className="hidden sm:inline">Clear all</span>
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsOpen(false)}
-                    className="text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors px-2"
+                    className="h-7 w-7 p-0 text-gray-400 hover:text-white hover:bg-zinc-800 transition-colors"
                   >
                     <X className="h-4 w-4" />
                   </Button>
