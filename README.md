@@ -1,142 +1,136 @@
-# Eventics - Event Management Platform
+# Eventics
 
-A modern, minimalist event management platform built with Next.js, Supabase, and TypeScript.
+An event management platform built with Next.js and Supabase. Handles event creation, user registration, QR-based check-ins, and certificate generation.
 
-## Features
+## What it does
 
-- **Event Management**: Create, edit, and manage events
-- **User Registration**: Users can register for events and receive QR codes
-- **QR Code Scanning**: Admin QR scanner for event check-ins
-- **Notifications**: Real-time notifications for event updates
-- **Certificate Generation**: Automatic certificate generation for attended events
-- **Admin Dashboard**: Comprehensive admin panel for event management
-- **Dark Theme**: Clean, minimalist black theme throughout
+- Event creation and management for admins
+- User registration with QR code generation
+- QR code scanning for event check-ins
+- Automatic certificate generation for attendees
+- Email notifications for event updates
+- Analytics dashboard for admins
 
 ## Tech Stack
 
-- **Framework**: Next.js 15
-- **Database**: Supabase (PostgreSQL)
-- **Authentication**: Supabase Auth
-- **Storage**: Supabase Storage
-- **Styling**: Tailwind CSS
-- **UI Components**: Radix UI
-- **TypeScript**: Full type safety
+- Next.js 15
+- Supabase (PostgreSQL, Auth, Storage)
+- TypeScript
+- Tailwind CSS
+- Radix UI
+- SendGrid (emails)
+- Chart.js (analytics)
 
-## Getting Started
+## Prerequisites
 
-### Prerequisites
+- Node.js 18 or higher
+- A Supabase account
+- SendGrid account (for emails)
 
-- Node.js 18+ 
-- npm or yarn
-- Supabase account
+## Setup
 
-### Installation
+1. Clone and install dependencies:
 
-1. Clone the repository:
 ```bash
 git clone <repository-url>
 cd eventics
-```
-
-2. Install dependencies:
-```bash
 npm install
 ```
 
-3. Set up environment variables:
-Create a `.env.local` file with:
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+2. Create a `.env.local` file in the root directory:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-RESEND_API_KEY=your_resend_api_key
-FROM_EMAIL=onboarding@resend.dev
+SENDGRID_API_KEY=your_sendgrid_api_key
+FROM_EMAIL=your_verified_sender_email
 ```
 
-For email setup, see `RESEND_SETUP.md` for detailed instructions.
+3. Set up the database:
 
-4. Set up the database:
-Follow the instructions in `DATABASE-SETUP.md` to:
-- Create the storage bucket
-- Run the complete database schema (`database-schema.sql`)
-- Create your first admin user
+Run the SQL in `database-schema.sql` in your Supabase SQL editor. This creates all the required tables and storage buckets.
 
-5. Run the development server:
+4. Start the development server:
+
 ```bash
 npm run dev
 ```
 
-6. Open [http://localhost:3000](http://localhost:3000)
+The app will be available at http://localhost:3000
 
 ## Project Structure
 
 ```
 src/
 ├── app/
-│   ├── admin/          # Admin dashboard
-│   ├── api/            # API routes
-│   ├── dashboard/      # User dashboard
-│   └── page.tsx        # Login page
+│   ├── admin/              # Admin dashboard and scanner
+│   │   ├── page.tsx
+│   │   └── scanner/
+│   ├── api/                # API routes
+│   │   ├── admin/
+│   │   ├── auth/
+│   │   ├── certificate/
+│   │   ├── events/
+│   │   ├── notifications/
+│   │   ├── register/
+│   │   └── scan-qr/
+│   ├── dashboard/          # User dashboard
+│   ├── layout.tsx
+│   └── page.tsx            # Login page
+│
 ├── components/
-│   ├── admin/          # Admin components
-│   ├── auth/           # Authentication components
-│   ├── layout/         # Layout components
-│   ├── notifications/  # Notification components
-│   └── ui/             # UI components
+│   ├── admin/              # Admin-specific components
+│   │   ├── bulk-notification.tsx
+│   │   └── poster-upload.tsx
+│   ├── auth/               # Login and auth forms
+│   ├── layout/             # Navbar and layout pieces
+│   ├── notifications/      # Notification bell, settings
+│   ├── ui/                 # Reusable UI components (button, card, dialog, etc.)
+│   ├── analytics-charts.tsx
+│   ├── certificate-download.tsx
+│   └── qr-scanner.tsx
+│
 └── lib/
-    ├── auth.ts         # Authentication utilities
-    ├── notifications.ts # Notification system
-    ├── storage.ts      # File storage utilities
-    └── supabase.ts     # Supabase client
+    ├── auth.ts             # Auth utilities
+    ├── auth-api.ts         # Auth API helpers
+    ├── auth-server.ts      # Server-side auth
+    ├── certificate.ts      # Certificate generation
+    ├── email-service.ts    # SendGrid integration
+    ├── email-templates.ts  # Email templates
+    ├── notifications.ts    # Notification logic
+    ├── qr-generator.ts     # QR code generation
+    ├── storage.ts          # File storage utilities
+    ├── supabase.ts         # Supabase client
+    └── utils.ts            # General utilities
 ```
 
-## Key Features
+## Available Scripts
 
-### For Users
-- Browse and register for events
-- Receive QR codes for registered events
-- Get notifications about event updates
-- Download certificates for attended events
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run start` - Start production server
+- `npm run lint` - Run ESLint
 
-### For Admins
-- Create and manage events
-- Upload event posters
-- Scan QR codes for check-ins
-- View analytics and statistics
-- Send bulk notifications
-- Manage user registrations
+## Database
 
-## API Routes
+The app uses these main tables in Supabase:
 
-- `/api/auth/*` - Authentication endpoints
-- `/api/events/*` - Event management
-- `/api/notifications/*` - Notification system
-- `/api/scan-qr` - QR code scanning
-- `/api/certificate` - Certificate generation
-- `/api/admin/*` - Admin operations
-
-## Database Schema
-
-The application uses Supabase with the following main tables:
-- `profiles` - User profiles
-- `events` - Event information
-- `registrations` - Event registrations
+- `profiles` - User information
+- `events` - Event details
+- `registrations` - User-event registrations
 - `notifications` - User notifications
 
-See `database-schema.sql` for the complete schema (includes storage setup) and `DATABASE-SETUP.md` for setup instructions.
+Check `database-schema.sql` for the full schema including RLS policies and storage setup.
 
 ## Deployment
 
-The application is optimized for deployment on Vercel:
+Works out of the box with Vercel:
 
-1. Push your code to GitHub
-2. Import the project in Vercel
-3. Add environment variables
+1. Push to GitHub
+2. Import in Vercel
+3. Add your environment variables
 4. Deploy
 
 ## License
 
 MIT
-
-## Support
-
-For issues and questions, please open an issue on GitHub.
