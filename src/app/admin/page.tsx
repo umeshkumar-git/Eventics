@@ -55,7 +55,6 @@ export default function AdminPage() {
   const [isPosterDialogOpen, setIsPosterDialogOpen] = useState(false)
   const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false)
   const [showBulkNotifications, setShowBulkNotifications] = useState(false)
-  const [showFeedback, setShowFeedback] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -363,14 +362,6 @@ export default function AdminPage() {
               <Send className="w-4 h-4 mr-2" />
               {showBulkNotifications ? 'Hide' : 'Bulk'} Notifications
             </Button>
-            <Button 
-              variant="outline"
-              onClick={() => setShowFeedback(!showFeedback)}
-              className="w-full sm:w-auto bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800 text-xs sm:text-sm"
-            >
-              <MessageSquare className="w-4 h-4 mr-2" />
-              {showFeedback ? 'Hide' : 'View'} Feedback
-            </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="w-full sm:w-auto bg-white text-black hover:bg-gray-200 text-xs sm:text-sm">
@@ -462,13 +453,6 @@ export default function AdminPage() {
         {showBulkNotifications && (
           <div className="mb-6">
             <BulkNotificationPanel />
-          </div>
-        )}
-
-        {/* Feedback Table */}
-        {showFeedback && (
-          <div className="mb-6">
-            <FeedbackTable />
           </div>
         )}
 
