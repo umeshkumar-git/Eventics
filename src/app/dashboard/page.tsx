@@ -399,32 +399,34 @@ export default function Dashboard() {
                     ) : registered ? (
                       <div className="space-y-2 sm:space-y-3">
                         <Button disabled className="w-full bg-zinc-800 text-gray-500 cursor-not-allowed border border-zinc-700 text-xs sm:text-sm">
-                          Already Registered
+                          {registration?.attended ? 'Attended' : 'Already Registered'}
                         </Button>
                         {registration && (
                           <div className="space-y-2 sm:space-y-3 animate-fade-in-up">
-                            <div className="text-center">
-                              <p className="text-xs sm:text-sm text-gray-600 mb-2">Your QR Code (click to download):</p>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  downloadQRCode(registration.qr_code, event.title)
-                                }}
-                                className="inline-block p-2 sm:p-3 bg-white rounded-lg hover:scale-105 transition-transform duration-300 cursor-pointer group"
-                              >
-                                <Image 
-                                  src={registration.qr_code} 
-                                  alt="QR Code" 
-                                  width={96}
-                                  height={96}
-                                  className="mx-auto w-20 h-20 sm:w-32 sm:h-32"
-                                />
-                                <div className="flex items-center justify-center gap-1 mt-1 text-gray-500 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <Download className="w-3 h-3" />
-                                  <span>Download</span>
-                                </div>
-                              </button>
-                            </div>
+                            {!registration.attended && (
+                              <div className="text-center">
+                                <p className="text-xs sm:text-sm text-gray-600 mb-2">Your QR Code (click to download):</p>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    downloadQRCode(registration.qr_code, event.title)
+                                  }}
+                                  className="inline-block p-2 sm:p-3 bg-white rounded-lg hover:scale-105 transition-transform duration-300 cursor-pointer group"
+                                >
+                                  <Image 
+                                    src={registration.qr_code} 
+                                    alt="QR Code" 
+                                    width={96}
+                                    height={96}
+                                    className="mx-auto w-20 h-20 sm:w-32 sm:h-32"
+                                  />
+                                  <div className="flex items-center justify-center gap-1 mt-1 text-gray-500 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Download className="w-3 h-3" />
+                                    <span>Download</span>
+                                  </div>
+                                </button>
+                              </div>
+                            )}
                             {registration.attended && !hasFeedback(event.id) && (
                               <Button
                                 onClick={(e) => {

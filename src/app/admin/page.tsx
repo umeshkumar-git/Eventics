@@ -53,6 +53,7 @@ export default function AdminPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isAnalyticsDialogOpen, setIsAnalyticsDialogOpen] = useState(false)
   const [isPosterDialogOpen, setIsPosterDialogOpen] = useState(false)
+  const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false)
   const [showBulkNotifications, setShowBulkNotifications] = useState(false)
   const [showFeedback, setShowFeedback] = useState(false)
   const [user, setUser] = useState<any>(null)
@@ -294,6 +295,11 @@ export default function AdminPage() {
     setIsPosterDialogOpen(true)
   }
 
+  const openFeedbackDialog = (event: Event) => {
+    setSelectedEvent(event)
+    setIsFeedbackDialogOpen(true)
+  }
+
   const handlePosterUpdate = (posterUrl: string | null) => {
     if (selectedEvent) {
       // Update the event in the local state
@@ -498,6 +504,15 @@ export default function AdminPage() {
                     >
                       <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
                       <span className="sm:hidden ml-1.5 text-xs truncate">Analytics</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openFeedbackDialog(event)}
+                      className="flex-1 sm:flex-initial bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700 transition-all duration-200 min-w-0"
+                    >
+                      <MessageSquare className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
+                      <span className="sm:hidden ml-1.5 text-xs truncate">Feedback</span>
                     </Button>
                     <Button
                       variant="outline"
@@ -718,6 +733,21 @@ export default function AdminPage() {
                 currentPosterUrl={selectedEvent.poster_url}
                 onPosterUpdate={handlePosterUpdate}
               />
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Event Feedback Dialog */}
+        <Dialog open={isFeedbackDialogOpen} onOpenChange={setIsFeedbackDialogOpen}>
+          <DialogContent className="max-w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto bg-black border-zinc-800 text-white">
+            <DialogHeader>
+              <DialogTitle className="text-base sm:text-lg text-white">Feedback: {selectedEvent?.title}</DialogTitle>
+              <DialogDescription className="text-xs sm:text-sm text-gray-500">
+                View feedback submitted by attendees for this event
+              </DialogDescription>
+            </DialogHeader>
+            {selectedEvent && (
+              <FeedbackTable eventId={selectedEvent.id} />
             )}
           </DialogContent>
         </Dialog>

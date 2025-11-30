@@ -28,16 +28,22 @@ interface Event {
   title: string
 }
 
-export function FeedbackTable() {
+interface FeedbackTableProps {
+  eventId?: string
+}
+
+export function FeedbackTable({ eventId }: FeedbackTableProps) {
   const [feedback, setFeedback] = useState<FeedbackItem[]>([])
   const [events, setEvents] = useState<Event[]>([])
-  const [selectedEventId, setSelectedEventId] = useState<string>('all')
+  const [selectedEventId, setSelectedEventId] = useState<string>(eventId || 'all')
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    loadEvents()
+    if (!eventId) {
+      loadEvents()
+    }
     loadFeedback()
-  }, [])
+  }, [eventId])
 
   useEffect(() => {
     loadFeedback()
@@ -64,8 +70,10 @@ export function FeedbackTable() {
         `)
         .order('created_at', { ascending: false })
 
-      if (selectedEventId !== 'all') {
-        query = query.eq('event_id', selectedEventId)
+      // Use prop eventId if provided, otherwise use selected filter
+      const filterEventId = eventId || selectedEventId
+      if (filterEventId !== 'all') {
+        query = query.eq('event_id', filterEventId)
       }
 
       const { data, error } = await query
@@ -96,22 +104,24 @@ export function FeedbackTable() {
           <div>
             <CardTitle className="text-white text-lg sm:text-xl">Event Feedback</CardTitle>
             <CardDescription className="text-gray-500">
-              {feedback.length} responses {selectedEventId !== 'all' && `• Average: ${getAverageRating()}/5`}
+              {feedback.length} responses {(eventId || selectedEventId !== 'all') && `• Average: ${getAverageRating()}/5`}
             </CardDescription>
           </div>
-          <Select value={selectedEventId} onValueChange={setSelectedEventId}>
-            <SelectTrigger className="w-full sm:w-[200px] bg-zinc-800 border-zinc-700 text-white">
-              <SelectValue placeholder="Filter by event" />
-            </SelectTrigger>
-            <SelectContent className="bg-zinc-900 border-zinc-800">
-              <SelectItem value="all" className="text-white">All Events</SelectItem>
-              {events.map((event) => (
-                <SelectItem key={event.id} value={event.id} className="text-white">
-                  {event.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {!eventId && (
+            <Select value={selectedEventId} onValueChange={setSelectedEventId}>
+              <SelectTrigger className="w-full sm:w-[200px] bg-zinc-800 border-zinc-700 text-white">
+                <SelectValue placeholder="Filter by event" />
+              </SelectTrigger>
+              <SelectContent className="bg-zinc-900 border-zinc-800">
+                <SelectItem value="all" className="text-white">All Events</SelectItem>
+                {events.map((event) => (
+                  <SelectItem key={event.id} value={event.id} className="text-white">
+                    {event.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
       </CardHeader>
       <CardContent>
