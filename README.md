@@ -124,8 +124,6 @@ The app uses these main tables in Supabase:
 
 Check `database-schema.sql` for the full schema including RLS policies and storage setup.
 
-To add the feedback feature, run `feedback-schema.sql` in your Supabase SQL Editor.
-
 ## Deployment
 
 Works out of the box with Vercel:
