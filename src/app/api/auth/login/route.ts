@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+import { getPublicSupabaseConfig } from '@/lib/env'
 
 export async function POST(request: NextRequest) {
   try {
+    let url: string
+    let anonKey: string
+    try {
+      const cfg = getPublicSupabaseConfig()
+      url = cfg.url
+      anonKey = cfg.anonKey
+    } catch {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
     const { email, password } = await request.json()
 
     if (!email || !password) {
@@ -19,8 +27,8 @@ export async function POST(request: NextRequest) {
 
     // Create a Supabase client configured to use cookies
     const supabase = createServerClient(
-      supabaseUrl,
-      supabaseAnonKey,
+      url,
+      anonKey,
       {
         cookies: {
           get(name: string) {
@@ -64,7 +72,7 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (profileError) {
-      console.error('Profile lookup error:', profileError)
+      console.error('Profile lookup error')
     }
 
     return NextResponse.json({
@@ -73,13 +81,13 @@ export async function POST(request: NextRequest) {
       session: data.session,
       profile: profile || null,
       message: 'Login successful'
-    }, { 
+    }, {
       status: 200,
       headers: response.headers
     })
 
-  } catch (error) {
-    console.error('Login error:', error)
+  } catch {
+    console.error('Login error')
     return NextResponse.json(
       { error: 'Login failed' },
       { status: 500 }

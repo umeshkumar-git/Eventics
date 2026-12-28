@@ -1,19 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
-import { checkAdminRole } from '@/lib/rls-helpers'
+import { requireAdmin } from '@/lib/auth-server'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId, targetUserId } = await request.json()
+    const authResult = await requireAdmin(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
 
-    // Verify the requesting user is an admin
-    const isAdmin = await checkAdminRole(userId)
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Unauthorized: Admin role required' }, { status: 403 })
+    const { targetUserId } = await request.json()
+    if (!targetUserId || typeof targetUserId !== 'string') {
+      return NextResponse.json({ error: 'Target user ID is required' }, { status: 400 })
+    }
+
+    const supabaseAdmin = getSupabaseAdmin()
+    if (!supabaseAdmin) {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
     }
 
     // Promote the target user to admin
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('profiles')
       .update({ role: 'admin' })
       .eq('id', targetUserId)
@@ -23,8 +30,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, message: 'User promoted to admin successfully' })
-  } catch (error) {
-    console.error('Error promoting user:', error)
+  } catch {
+    console.error('Error promoting user')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

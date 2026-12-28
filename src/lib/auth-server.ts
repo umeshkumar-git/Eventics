@@ -1,104 +1,129 @@
 import { NextRequest } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, SupabaseClient, User } from '@supabase/supabase-js'
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
+import { getPublicSupabaseConfig } from './env'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+export type AuthContext = {
+  user: User
+  profile: {
+    id: string
+    email: string
+    full_name: string
+    role: 'admin' | 'user'
+    created_at?: string
+  }
+  supabase: SupabaseClient
+}
 
-export async function getServerUser(request: NextRequest) {
-  try {
-    // Get the authorization header
-    const authHeader = request.headers.get('authorization')
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.replace('Bearer ', '')
-      
-      // Create a Supabase client with the token
-      const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export type AuthError = {
+  error: string
+  status: number
+}
+
+async function createRequestSupabaseClient(request: NextRequest): Promise<{
+  supabase: SupabaseClient
+  token?: string
+}> {
+  const { url, anonKey } = getPublicSupabaseConfig()
+
+  const authHeader = request.headers.get('authorization')
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice('Bearer '.length).trim()
+    if (token) {
+      const supabase = createClient(url, anonKey, {
         global: {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+            Authorization: `Bearer ${token}`,
+          },
+        },
       })
-      
-      const { data: { user }, error } = await supabase.auth.getUser(token)
-      if (error) throw error
-      return user
+      return { supabase, token }
     }
-    
-    // Try to get session from cookies
-    const cookieHeader = request.headers.get('cookie')
-    if (cookieHeader) {
-      // Parse cookies to get session
-      const cookies = Object.fromEntries(
-        cookieHeader.split('; ').map(cookie => {
-          const [key, value] = cookie.split('=')
-          return [key, decodeURIComponent(value)]
-        })
-      )
-      
-      // Look for Supabase session cookies
-      const accessToken = cookies['sb-access-token'] || cookies['supabase-auth-token']
-      if (accessToken) {
-        const supabase = createClient(supabaseUrl, supabaseAnonKey)
-        const { data: { user }, error } = await supabase.auth.getUser(accessToken)
-        if (error) throw error
-        return user
-      }
-    }
-    
-    return null
+  }
+
+  const cookieStore = await cookies()
+  const supabase = createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll()
+      },
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            cookieStore.set(name, value, options)
+          })
+        } catch {
+          // Ignore cookie writes in contexts where response cookies cannot be mutated
+        }
+      },
+    },
+  })
+
+  return { supabase }
+}
+
+export async function getServerUser(request: NextRequest): Promise<User | null> {
+  try {
+    const { supabase, token } = await createRequestSupabaseClient(request)
+    const { data: { user }, error } = token
+      ? await supabase.auth.getUser(token)
+      : await supabase.auth.getUser()
+
+    if (error || !user) return null
+    return user
   } catch (error) {
-    console.error('Server auth error:', error)
+    console.error('Server auth error:', error instanceof Error ? error.message : 'Authentication failed')
     return null
   }
 }
 
-export async function getServerUserProfile(request: NextRequest) {
+export async function getServerUserProfile(request: NextRequest): Promise<AuthContext | null> {
   try {
-    const user = await getServerUser(request)
-    if (!user) return null
-    
-    // Get the authorization header to create authenticated client
-    const authHeader = request.headers.get('authorization')
-    let supabase
-    
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.replace('Bearer ', '')
-      supabase = createClient(supabaseUrl, supabaseAnonKey, {
-        global: {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      })
-    } else {
-      supabase = createClient(supabaseUrl, supabaseAnonKey)
-    }
-    
-    const { data: profile, error } = await supabase
+    const { supabase, token } = await createRequestSupabaseClient(request)
+    const { data: { user }, error: userError } = token
+      ? await supabase.auth.getUser(token)
+      : await supabase.auth.getUser()
+
+    if (userError || !user) return null
+
+    const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, email, full_name, role, created_at')
       .eq('id', user.id)
       .single()
-    
-    if (error) throw error
-    return { user, profile }
+
+    if (profileError || !profile) return null
+    return { user, profile, supabase }
   } catch (error) {
-    console.error('Server profile error:', error)
+    console.error('Server profile error:', error instanceof Error ? error.message : 'Profile lookup failed')
     return null
   }
 }
 
-export async function requireAdmin(request: NextRequest) {
+export async function requireAuth(request: NextRequest): Promise<AuthContext | AuthError> {
+  try {
+    getPublicSupabaseConfig()
+  } catch {
+    return { error: 'Server configuration error', status: 500 }
+  }
+
   const result = await getServerUserProfile(request)
-  
   if (!result) {
     return { error: 'Unauthorized', status: 401 }
   }
-  
+  return result
+}
+
+export async function requireAdmin(request: NextRequest): Promise<AuthContext | AuthError> {
+  const result = await requireAuth(request)
+  if ('error' in result) {
+    return result
+  }
+
   if (result.profile.role !== 'admin') {
     return { error: 'Admin access required', status: 403 }
   }
-  
-  return { user: result.user, profile: result.profile }
+
+  return result
 }

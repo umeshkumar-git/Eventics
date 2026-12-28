@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
 import { StorageService } from '@/lib/storage'
 import { requireAdminAuth } from '@/lib/auth-api'
 

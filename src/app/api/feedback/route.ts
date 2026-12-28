@@ -1,27 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-
-// Use service role key to bypass RLS for server-side operations
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { requireAuth } from '@/lib/auth-server'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 // POST - Submit feedback
 export async function POST(request: NextRequest) {
   try {
-    const { event_id, user_id, rating, comment } = await request.json()
+    const authResult = await requireAuth(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
 
-    if (!event_id || !user_id || !rating) {
+    const supabaseAdmin = getSupabaseAdmin()
+    if (!supabaseAdmin) {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
+    const { event_id, rating, comment } = await request.json()
+    const user_id = authResult.user.id
+
+    if (!event_id || rating === undefined || rating === null) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    if (rating < 1 || rating > 5) {
+    if (typeof rating !== 'number' || rating < 1 || rating > 5) {
       return NextResponse.json({ error: 'Rating must be between 1 and 5' }, { status: 400 })
     }
 
-    // Check if user is registered for the event (attendance check removed for flexibility)
-    const { data: registration, error: regError } = await supabase
+    // Check if user is registered for the event
+    const { data: registration, error: regError } = await supabaseAdmin
       .from('registrations')
       .select('id')
       .eq('event_id', event_id)
@@ -33,7 +39,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if feedback already exists
-    const { data: existingFeedback } = await supabase
+    const { data: existingFeedback } = await supabaseAdmin
       .from('feedback')
       .select('id')
       .eq('event_id', event_id)
@@ -45,13 +51,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Insert feedback
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from('feedback')
       .insert({
         event_id,
         user_id,
         rating,
-        comment: comment || null
+        comment: typeof comment === 'string' && comment.trim() ? comment.trim() : null
       })
       .select()
       .single()
@@ -59,20 +65,33 @@ export async function POST(request: NextRequest) {
     if (error) throw error
 
     return NextResponse.json({ success: true, feedback: data })
-  } catch (error) {
-    console.error('Error submitting feedback:', error)
+  } catch {
+    console.error('Error submitting feedback')
     return NextResponse.json({ error: 'Failed to submit feedback' }, { status: 500 })
   }
 }
 
-// GET - Get feedback (for admin or user's own feedback)
+// GET - Get feedback (admins can view all/filtered; regular users only their own)
 export async function GET(request: NextRequest) {
   try {
+    const authResult = await requireAuth(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
+
+    const supabaseAdmin = getSupabaseAdmin()
+    if (!supabaseAdmin) {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
     const { searchParams } = new URL(request.url)
     const eventId = searchParams.get('event_id')
-    const userId = searchParams.get('user_id')
+    const requestedUserId = searchParams.get('user_id')
 
-    let query = supabase
+    const isAdmin = authResult.profile.role === 'admin'
+    const scopedUserId = isAdmin ? requestedUserId : authResult.user.id
+
+    let query = supabaseAdmin
       .from('feedback')
       .select(`
         *,
@@ -85,8 +104,8 @@ export async function GET(request: NextRequest) {
       query = query.eq('event_id', eventId)
     }
 
-    if (userId) {
-      query = query.eq('user_id', userId)
+    if (scopedUserId) {
+      query = query.eq('user_id', scopedUserId)
     }
 
     const { data, error } = await query
@@ -94,8 +113,8 @@ export async function GET(request: NextRequest) {
     if (error) throw error
 
     return NextResponse.json({ feedback: data })
-  } catch (error) {
-    console.error('Error fetching feedback:', error)
+  } catch {
+    console.error('Error fetching feedback')
     return NextResponse.json({ error: 'Failed to fetch feedback' }, { status: 500 })
   }
 }

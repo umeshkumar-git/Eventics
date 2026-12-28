@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { supabase } from '@/lib/supabase'
-import { getCurrentUser, getUserProfile } from '@/lib/auth'
+import { getCurrentUser, getUserProfile, getAuthHeaders } from '@/lib/auth'
 import { Plus, Edit, Trash2, QrCode, BarChart3, Send, Image as ImageIcon, MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { AnalyticsCharts } from '@/components/analytics-charts'
@@ -169,10 +169,12 @@ export default function AdminPage() {
     
     try {
       // Use the API route instead of direct database insert to trigger notifications
+      const authHeaders = await getAuthHeaders()
       const response = await fetch('/api/events', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders,
         },
         body: JSON.stringify({
           ...formData,
@@ -208,10 +210,12 @@ export default function AdminPage() {
 
     try {
       // Use the API route to trigger notifications
+      const authHeaders = await getAuthHeaders()
       const response = await fetch(`/api/events/${selectedEvent.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders,
         },
         body: JSON.stringify(formData)
       })
@@ -235,8 +239,12 @@ export default function AdminPage() {
 
     try {
       // Use the API route to trigger notifications
+      const authHeaders = await getAuthHeaders()
       const response = await fetch(`/api/events/${eventId}`, {
         method: 'DELETE',
+        headers: {
+          ...authHeaders,
+        },
       })
 
       if (!response.ok) {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { requireAdmin } from '@/lib/auth-server'
 import { NotificationTriggers } from '@/lib/notification-triggers'
 
 export async function PUT(
@@ -7,6 +8,12 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authResult = await requireAdmin(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
+
+    const supabaseAdmin = getSupabaseAdmin()
     if (!supabaseAdmin) {
       console.error('Supabase admin client not configured')
       return NextResponse.json(
@@ -16,7 +23,16 @@ export async function PUT(
     }
 
     const { id } = await params
-    const updates = await request.json()
+    const body = await request.json()
+
+    // Whitelist allowed update fields to prevent mass-assignment
+    const updates: Record<string, unknown> = {}
+    if (typeof body.title === 'string') updates.title = body.title
+    if (typeof body.description === 'string') updates.description = body.description
+    if (typeof body.date === 'string') updates.date = body.date
+    if (typeof body.time === 'string') updates.time = body.time
+    if (typeof body.location === 'string') updates.location = body.location
+    if (typeof body.max_participants === 'number') updates.max_participants = body.max_participants
 
     // Get the original event data to compare changes
     const { data: originalEvent, error: fetchError } = await supabaseAdmin
@@ -25,7 +41,7 @@ export async function PUT(
       .eq('id', id)
       .single()
 
-    if (fetchError) {
+    if (fetchError || !originalEvent) {
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
     }
 
@@ -37,8 +53,8 @@ export async function PUT(
       .select()
       .single()
 
-    if (updateError) {
-      console.error('Error updating event:', updateError)
+    if (updateError || !updatedEvent) {
+      console.error('Error updating event')
       return NextResponse.json({ error: 'Failed to update event' }, { status: 500 })
     }
 
@@ -60,28 +76,20 @@ export async function PUT(
     // Send notifications if there are significant changes
     if (changes.length > 0) {
       try {
-        console.log('🔔 Attempting to send event update notifications...')
-        console.log('Event ID:', id)
-        console.log('Event Title:', updatedEvent.title)
-        console.log('Changes:', changes)
-        
         await NotificationTriggers.onEventUpdated(
           id,
           updatedEvent.title,
           changes,
           updatedEvent.created_by
         )
-        
-        console.log('Event update notification trigger completed')
-      } catch (notificationError) {
-        console.error('Error sending event update notifications:', notificationError)
-        // Don't fail the update if notifications fail
+      } catch {
+        console.error('Error sending event update notifications')
       }
     }
 
     return NextResponse.json(updatedEvent)
-  } catch (error) {
-    console.error('Error updating event:', error)
+  } catch {
+    console.error('Error updating event')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -91,6 +99,12 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authResult = await requireAdmin(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
+
+    const supabaseAdmin = getSupabaseAdmin()
     if (!supabaseAdmin) {
       console.error('Supabase admin client not configured')
       return NextResponse.json(
@@ -108,23 +122,15 @@ export async function DELETE(
       .eq('id', id)
       .single()
 
-    if (fetchError) {
+    if (fetchError || !event) {
       return NextResponse.json({ error: 'Event not found' }, { status: 404 })
     }
 
     // Send cancellation notifications BEFORE deleting the event
-    // This ensures we can still query registrations
     try {
-      console.log('🔔 Attempting to send event cancellation notifications...')
-      console.log('Event ID:', id)
-      console.log('Event Title:', event.title)
-      
       await NotificationTriggers.onEventCancelled(id, event.title)
-      
-      console.log('Event cancellation notification trigger completed')
-    } catch (notificationError) {
-      console.error('Error sending event cancellation notifications:', notificationError)
-      // Don't fail the deletion if notifications fail
+    } catch {
+      console.error('Error sending event cancellation notifications')
     }
 
     // Delete the event using admin client (cascade will delete registrations)
@@ -134,13 +140,13 @@ export async function DELETE(
       .eq('id', id)
 
     if (deleteError) {
-      console.error('Error deleting event:', deleteError)
+      console.error('Error deleting event')
       return NextResponse.json({ error: 'Failed to delete event' }, { status: 500 })
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
-    console.error('Error deleting event:', error)
+  } catch {
+    console.error('Error deleting event')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

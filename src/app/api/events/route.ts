@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase, supabaseAdmin } from '@/lib/supabase'
+import { supabase } from '@/lib/supabase'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { requireAdmin } from '@/lib/auth-server'
 
 export async function GET() {
   try {
@@ -11,14 +13,20 @@ export async function GET() {
     if (error) throw error
 
     return NextResponse.json(data)
-  } catch (error) {
-    console.error('Error fetching events:', error)
+  } catch {
+    console.error('Error fetching events')
     return NextResponse.json({ error: 'Failed to fetch events' }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
+    const authResult = await requireAdmin(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
+
+    const supabaseAdmin = getSupabaseAdmin()
     if (!supabaseAdmin) {
       console.error('Supabase admin client not configured')
       return NextResponse.json(
@@ -28,7 +36,12 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { title, description, date, time, location, max_participants, created_by } = body
+    const { title, description, date, time, location, max_participants } = body
+    const created_by = authResult.user.id
+
+    if (!title || !description || !date || !time || !location) {
+      return NextResponse.json({ error: 'Missing required event fields' }, { status: 400 })
+    }
 
     // Use admin client to bypass RLS for event creation
     const { data, error } = await supabaseAdmin
@@ -39,36 +52,28 @@ export async function POST(request: NextRequest) {
         date,
         time,
         location,
-        max_participants,
+        max_participants: typeof max_participants === 'number' ? max_participants : 50,
         created_by
       })
       .select()
       .single()
 
     if (error) {
-      console.error('Error inserting event:', error)
+      console.error('Error inserting event')
       throw error
     }
 
     // Send notifications to all users about the new event
     try {
-      console.log('🔔 Attempting to send event creation notifications...')
-      console.log('Event ID:', data.id)
-      console.log('Event Title:', data.title)
-      console.log('Created By:', created_by)
-      
       const { NotificationTriggers } = await import('@/lib/notification-triggers')
       await NotificationTriggers.onEventCreated(data.id, data.title, created_by)
-      
-      console.log('Event creation notification trigger completed')
-    } catch (notificationError) {
-      console.error('Error sending event creation notifications:', notificationError)
-      // Don't fail the event creation if notifications fail
+    } catch {
+      console.error('Error sending event creation notifications')
     }
 
     return NextResponse.json(data)
-  } catch (error) {
-    console.error('Error creating event:', error)
+  } catch {
+    console.error('Error creating event')
     return NextResponse.json({ error: 'Failed to create event' }, { status: 500 })
   }
 }

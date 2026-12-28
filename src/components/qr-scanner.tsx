@@ -309,7 +309,8 @@ export function QRScanner() {
     setScanResult(null)
 
     try {
-      console.log('Attempting to scan QR:', scanData)
+      const { getAuthHeaders } = await import('@/lib/auth')
+      const authHeaders = await getAuthHeaders()
       
       // First test if the API endpoint exists with a timeout
       try {
@@ -318,16 +319,17 @@ export function QRScanner() {
         
         const testResponse = await fetch('/api/scan-qr', { 
           method: 'GET',
+          headers: {
+            ...authHeaders,
+          },
           signal: controller.signal
         })
         clearTimeout(timeoutId)
         
-        console.log('API test response status:', testResponse.status)
         if (!testResponse.ok && testResponse.status === 404) {
           throw new Error('QR scanning API endpoint not found (404). This usually means:\n1. The API route is not deployed\n2. There\'s a deployment configuration issue\n3. The build process didn\'t include API routes\n\nPlease check your deployment logs.')
         }
       } catch (testError) {
-        console.error('API test failed:', testError)
         if (testError instanceof Error) {
           if (testError.name === 'AbortError') {
             throw new Error('API endpoint timeout - the server may be slow or unavailable')
@@ -336,14 +338,13 @@ export function QRScanner() {
             throw testError
           }
         }
-        // If test fails for other reasons, continue with the actual request
-        console.log('API test failed but continuing with scan attempt...')
       }
 
       const response = await fetch('/api/scan-qr', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders,
         },
         body: JSON.stringify({ qr_data: scanData }),
       })

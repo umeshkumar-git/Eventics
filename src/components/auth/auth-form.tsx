@@ -24,9 +24,7 @@ export function AuthForm() {
 
     try {
       if (isLogin) {
-        console.log('Attempting login...')
-        const result = await signIn(email, password)
-        console.log('Login result:', result)
+        await signIn(email, password)
         router.push('/dashboard')
       } else {
         const result = await signUp(email, password, fullName)

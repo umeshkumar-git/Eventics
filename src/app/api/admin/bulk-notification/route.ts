@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { requireAdmin } from '@/lib/auth-server'
 import { sendBulkEmails } from '@/lib/email-service'
 import * as EmailTemplates from '@/lib/email-templates'
@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   try {
     // Check authentication and admin role
     const authResult = await requireAdmin(request)
-    
+
     if ('error' in authResult) {
       return NextResponse.json(
         { error: authResult.error },
@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Check if supabaseAdmin is available
+    const supabaseAdmin = getSupabaseAdmin()
     if (!supabaseAdmin) {
       console.error('Supabase admin client not configured')
       return NextResponse.json(
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       .select('id, email, full_name')
 
     if (usersError) {
-      console.error('Error fetching users:', usersError)
+      console.error('Error fetching users')
       throw usersError
     }
 
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       .insert(notifications)
 
     if (insertError) {
-      console.error('Error inserting notifications:', insertError)
+      console.error('Error inserting notifications')
       throw insertError
     }
 
@@ -72,8 +72,8 @@ export async function POST(request: NextRequest) {
       html: EmailTemplates.bulkNotificationEmail(title.trim(), message.trim())
     }))
 
-    sendBulkEmails(emails).catch(err => 
-      console.error('Error sending bulk emails:', err)
+    sendBulkEmails(emails).catch(() =>
+      console.error('Error sending bulk emails')
     )
 
     return NextResponse.json({
@@ -82,8 +82,8 @@ export async function POST(request: NextRequest) {
       count: users.length
     })
 
-  } catch (error) {
-    console.error('Error sending bulk notification:', error)
+  } catch {
+    console.error('Error sending bulk notification')
     return NextResponse.json(
       { error: 'Failed to send bulk notification' },
       { status: 500 }

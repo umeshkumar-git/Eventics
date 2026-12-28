@@ -1,58 +1,80 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { NotificationService, NotificationType } from '@/lib/notifications'
-import { getCurrentUser } from '@/lib/auth'
+import { NotificationType } from '@/lib/notifications'
+import { requireAuth } from '@/lib/auth-server'
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await requireAuth(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
     }
 
     const { searchParams } = new URL(request.url)
-    const limit = parseInt(searchParams.get('limit') || '20')
+    const parsedLimit = parseInt(searchParams.get('limit') || '20', 10)
+    const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 100) : 20
     const unreadOnly = searchParams.get('unread_only') === 'true'
 
-    const notifications = await NotificationService.getUserNotifications(
-      user.id,
-      limit,
-      unreadOnly
-    )
+    let query = authResult.supabase
+      .from('notifications')
+      .select('*')
+      .eq('user_id', authResult.user.id)
+      .order('created_at', { ascending: false })
+      .limit(limit)
 
-    return NextResponse.json(notifications)
-  } catch (error) {
-    console.error('Error fetching notifications:', error)
+    if (unreadOnly) {
+      query = query.eq('read', false)
+    }
+
+    const { data, error } = await query
+    if (error) throw error
+
+    return NextResponse.json(data || [])
+  } catch {
+    console.error('Error fetching notifications')
     return NextResponse.json({ error: 'Failed to fetch notifications' }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const authResult = await requireAuth(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
     }
 
-    const { type, title, message, data, target_user_id } = await request.json()
+    const { type, title, message, target_user_id } = await request.json()
 
-    // If target_user_id is provided, use it; otherwise use current user
-    const userId = target_user_id || user.id
+    if (!type || !title || !message) {
+      return NextResponse.json({ error: 'Missing required notification fields' }, { status: 400 })
+    }
 
-    const notification = await NotificationService.create(
-      userId,
-      type as NotificationType,
-      title,
-      message,
-      data
-    )
+    if (target_user_id && target_user_id !== authResult.user.id && authResult.profile.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
-    if (!notification) {
+    const userId = authResult.profile.role === 'admin' && target_user_id
+      ? target_user_id
+      : authResult.user.id
+
+    const { data: notification, error } = await authResult.supabase
+      .from('notifications')
+      .insert({
+        user_id: userId,
+        type: type as NotificationType,
+        title,
+        message,
+        read: false
+      })
+      .select()
+      .single()
+
+    if (error || !notification) {
       return NextResponse.json({ error: 'Failed to create notification' }, { status: 500 })
     }
 
     return NextResponse.json(notification)
-  } catch (error) {
-    console.error('Error creating notification:', error)
+  } catch {
+    console.error('Error creating notification')
     return NextResponse.json({ error: 'Failed to create notification' }, { status: 500 })
   }
 }

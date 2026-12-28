@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { generateCertificate } from '@/lib/certificate'
 import { requireAdmin } from '@/lib/auth-server'
 
@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const supabaseAdmin = getSupabaseAdmin()
     if (!supabaseAdmin) {
       return NextResponse.json(
         { error: 'Server configuration error' },
@@ -80,8 +81,8 @@ export async function POST(request: NextRequest) {
         data: cert.buffer
       }))
     })
-  } catch (error) {
-    console.error('Bulk certificate generation error:', error)
+  } catch {
+    console.error('Bulk certificate generation error')
     return NextResponse.json(
       { error: 'Failed to generate certificates' },
       { status: 500 }

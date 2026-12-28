@@ -1,17 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+import { getPublicSupabaseConfig } from '@/lib/env'
 
 export async function POST(request: NextRequest) {
   try {
+    let url: string
+    let anonKey: string
+    try {
+      const cfg = getPublicSupabaseConfig()
+      url = cfg.url
+      anonKey = cfg.anonKey
+    } catch {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
     const response = NextResponse.json({ success: true })
 
     // Create a Supabase client configured to use cookies
     const supabase = createServerClient(
-      supabaseUrl,
-      supabaseAnonKey,
+      url,
+      anonKey,
       {
         cookies: {
           get(name: string) {
@@ -47,13 +55,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message: 'Logged out successfully'
-    }, { 
+    }, {
       status: 200,
       headers: response.headers
     })
 
-  } catch (error) {
-    console.error('Logout error:', error)
+  } catch {
+    console.error('Logout error')
     return NextResponse.json(
       { error: 'Logout failed' },
       { status: 500 }

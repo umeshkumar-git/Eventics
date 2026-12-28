@@ -1,11 +1,13 @@
 import sgMail from '@sendgrid/mail'
+import { getEmailServiceConfig } from './env'
 
-// Initialize SendGrid
-const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY
-const FROM_EMAIL = process.env.FROM_EMAIL || 'noreply@eventics.vashu.in'
-
-if (SENDGRID_API_KEY) {
-  sgMail.setApiKey(SENDGRID_API_KEY)
+function getConfiguredSendGrid(): { fromEmail: string } | null {
+  const { sendgridApiKey, fromEmail } = getEmailServiceConfig()
+  if (!sendgridApiKey) {
+    return null
+  }
+  sgMail.setApiKey(sendgridApiKey)
+  return { fromEmail }
 }
 
 export interface EmailData {
@@ -16,26 +18,28 @@ export interface EmailData {
 
 // Simple email sender
 export async function sendEmail(data: EmailData): Promise<boolean> {
-  if (!SENDGRID_API_KEY) {
+  const config = getConfiguredSendGrid()
+  if (!config) {
     return false
   }
 
   try {
     await sgMail.send({
       to: data.to,
-      from: FROM_EMAIL,
+      from: config.fromEmail,
       subject: data.subject,
       html: data.html
     })
     return true
-  } catch (error) {
+  } catch {
     return false
   }
 }
 
 // Send multiple emails
 export async function sendBulkEmails(emails: EmailData[]): Promise<number> {
-  if (!SENDGRID_API_KEY) {
+  const config = getConfiguredSendGrid()
+  if (!config) {
     return 0
   }
 
@@ -60,14 +64,15 @@ export async function sendCertificateEmail(
   eventTitle: string,
   certificateBuffer: Buffer
 ): Promise<boolean> {
-  if (!SENDGRID_API_KEY) {
+  const config = getConfiguredSendGrid()
+  if (!config) {
     return false
   }
 
   try {
     await sgMail.send({
       to: email,
-      from: FROM_EMAIL,
+      from: config.fromEmail,
       subject: `Your Certificate: ${eventTitle}`,
       html: `<h2>Certificate Ready!</h2><p>Your certificate for <strong>${eventTitle}</strong> is attached.</p>`,
       attachments: [{
@@ -78,7 +83,7 @@ export async function sendCertificateEmail(
       }]
     })
     return true
-  } catch (error) {
+  } catch {
     return false
   }
 }

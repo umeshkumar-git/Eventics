@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "security:scan": "node scripts/secret-scan.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

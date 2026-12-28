@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+import { getPublicSupabaseConfig } from '@/lib/env'
 
 export async function POST(request: NextRequest) {
   try {
+    let url: string
+    let anonKey: string
+    try {
+      const cfg = getPublicSupabaseConfig()
+      url = cfg.url
+      anonKey = cfg.anonKey
+    } catch {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
     const { email, password, fullName } = await request.json()
 
     if (!email || !password || !fullName) {
@@ -19,8 +27,8 @@ export async function POST(request: NextRequest) {
 
     // Create a Supabase client configured to use cookies
     const supabase = createServerClient(
-      supabaseUrl,
-      supabaseAnonKey,
+      url,
+      anonKey,
       {
         cookies: {
           get(name: string) {
@@ -64,19 +72,15 @@ export async function POST(request: NextRequest) {
     // Ensure profile is created (in case trigger fails)
     if (data.user) {
       try {
-        // Wait a bit for the trigger to execute
         await new Promise(resolve => setTimeout(resolve, 500))
-        
-        // Check if profile exists
+
         const { data: existingProfile } = await supabase
           .from('profiles')
           .select('id')
           .eq('id', data.user.id)
           .single()
 
-        // If profile doesn't exist, create it manually
         if (!existingProfile) {
-          console.log('Profile not found, creating manually...')
           const { error: profileError } = await supabase
             .from('profiles')
             .insert({
@@ -87,13 +91,11 @@ export async function POST(request: NextRequest) {
             })
 
           if (profileError) {
-            console.error('Error creating profile:', profileError)
-          } else {
-            console.log('Profile created successfully')
+            console.error('Error creating profile')
           }
         }
-      } catch (profileCheckError) {
-        console.error('Error checking/creating profile:', profileCheckError)
+      } catch {
+        console.error('Error checking/creating profile')
       }
     }
 
@@ -101,16 +103,16 @@ export async function POST(request: NextRequest) {
       success: true,
       user: data.user,
       session: data.session,
-      message: data.user?.email_confirmed_at 
-        ? 'Account created successfully' 
+      message: data.user?.email_confirmed_at
+        ? 'Account created successfully'
         : 'Account created. Please check your email to confirm your account.'
-    }, { 
+    }, {
       status: 200,
       headers: response.headers
     })
 
-  } catch (error) {
-    console.error('Signup error:', error)
+  } catch {
+    console.error('Signup error')
     return NextResponse.json(
       { error: 'Signup failed' },
       { status: 500 }

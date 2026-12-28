@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
+import { getAuthHeaders } from '@/lib/auth'
 
 interface CertificateDownloadProps {
   eventId: string
@@ -33,10 +34,12 @@ export function CertificateDownload({
     setLoading(true)
 
     try {
+      const authHeaders = await getAuthHeaders()
       const response = await fetch('/api/certificates/generate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders,
         },
         body: JSON.stringify({ eventId, userId }),
       })

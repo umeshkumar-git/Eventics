@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { generateCertificate } from '@/lib/certificate'
 import { requireAdmin } from '@/lib/auth-server'
 
@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const supabaseAdmin = getSupabaseAdmin()
     if (!supabaseAdmin) {
       return NextResponse.json(
         { error: 'Server configuration error' },
@@ -68,8 +69,8 @@ export async function POST(request: NextRequest) {
         'Content-Disposition': `attachment; filename="certificate-${registration.profiles.full_name.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.pdf"`
       }
     })
-  } catch (error) {
-    console.error('Certificate generation error:', error)
+  } catch {
+    console.error('Certificate generation error')
     return NextResponse.json(
       { error: 'Failed to generate certificate' },
       { status: 500 }

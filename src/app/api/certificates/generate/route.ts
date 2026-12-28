@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase, supabaseAdmin } from '@/lib/supabase'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { requireAuth } from '@/lib/auth-server'
 import { generateCertificate } from '@/lib/certificate'
 
 // Force Node.js runtime for PDFKit compatibility
@@ -7,30 +8,26 @@ export const runtime = 'nodejs'
 
 export async function POST(request: NextRequest) {
   try {
+    const authResult = await requireAuth(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
+
     const { eventId, userId } = await request.json()
 
-    if (!eventId || !userId) {
+    if (!eventId) {
       return NextResponse.json(
-        { error: 'Event ID and User ID are required' },
+        { error: 'Event ID is required' },
         { status: 400 }
       )
     }
 
-    // Verify the user making the request matches the userId
-    // This is a simple check - in production you'd want more robust auth
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('id', userId)
-      .single()
-
-    if (!profile) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404 }
-      )
+    const targetUserId = authResult.profile.role === 'admin' && userId ? userId : authResult.user.id
+    if (userId && userId !== authResult.user.id && authResult.profile.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    const supabaseAdmin = getSupabaseAdmin()
     if (!supabaseAdmin) {
       return NextResponse.json(
         { error: 'Server configuration error' },
@@ -43,12 +40,11 @@ export async function POST(request: NextRequest) {
       .from('registrations')
       .select('id, attended')
       .eq('event_id', eventId)
-      .eq('user_id', userId)
+      .eq('user_id', targetUserId)
       .eq('attended', true)
       .single()
 
     if (regError || !registration) {
-      console.error('Registration error:', regError)
       return NextResponse.json(
         { error: 'You must attend the event to receive a certificate' },
         { status: 403 }
@@ -63,7 +59,6 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (eventError || !event) {
-      console.error('Event error:', eventError)
       return NextResponse.json(
         { error: 'Event not found' },
         { status: 404 }
@@ -74,11 +69,10 @@ export async function POST(request: NextRequest) {
     const { data: userProfile, error: profileError } = await supabaseAdmin
       .from('profiles')
       .select('full_name')
-      .eq('id', userId)
+      .eq('id', targetUserId)
       .single()
 
     if (profileError || !userProfile) {
-      console.error('Profile error:', profileError)
       return NextResponse.json(
         { error: 'User profile not found' },
         { status: 404 }
@@ -105,11 +99,10 @@ export async function POST(request: NextRequest) {
         'Content-Disposition': `attachment; filename="certificate-${event.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.pdf"`
       }
     })
-  } catch (error) {
-    console.error('Certificate generation error:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+  } catch {
+    console.error('Certificate generation error')
     return NextResponse.json(
-      { error: 'Failed to generate certificate', details: errorMessage },
+      { error: 'Failed to generate certificate' },
       { status: 500 }
     )
   }

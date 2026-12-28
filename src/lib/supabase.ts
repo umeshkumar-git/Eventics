@@ -3,24 +3,13 @@ import { createBrowserClient } from '@supabase/ssr'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key'
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-// Runtime check for production
+// Runtime check for production (client-side only, never logs credential values)
 if (typeof window !== 'undefined' && supabaseUrl === 'https://placeholder.supabase.co') {
   console.error('Supabase URL not configured. Please set NEXT_PUBLIC_SUPABASE_URL environment variable.')
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
-
-// Service role client for server-side operations that bypass RLS
-export const supabaseAdmin = supabaseServiceKey 
-  ? createClient(supabaseUrl, supabaseServiceKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
-    })
-  : null
 
 export function createSupabaseClient() {
     return createBrowserClient(supabaseUrl, supabaseAnonKey)
@@ -65,6 +54,7 @@ export type Database = {
                     max_participants?: number
                     poster_url?: string | null
                     poster_path?: string | null
+                    updated_at?: string
                 }
             }
             registrations: {
@@ -104,6 +94,51 @@ export type Database = {
                 Update: {
                     full_name?: string
                     role?: 'admin' | 'user'
+                }
+            }
+            notifications: {
+                Row: {
+                    id: string
+                    user_id: string
+                    title: string
+                    message: string
+                    type: string
+                    read: boolean
+                    event_id: string | null
+                    created_at: string
+                }
+                Insert: {
+                    id?: string
+                    user_id: string
+                    title: string
+                    message: string
+                    type: string
+                    read?: boolean
+                    event_id?: string | null
+                }
+                Update: {
+                    read?: boolean
+                }
+            }
+            feedback: {
+                Row: {
+                    id: string
+                    event_id: string
+                    user_id: string
+                    rating: number
+                    comment: string | null
+                    created_at: string
+                }
+                Insert: {
+                    id?: string
+                    event_id: string
+                    user_id: string
+                    rating: number
+                    comment?: string | null
+                }
+                Update: {
+                    rating?: number
+                    comment?: string | null
                 }
             }
         }

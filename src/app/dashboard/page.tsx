@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { supabase } from '@/lib/supabase'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser, getAuthHeaders } from '@/lib/auth'
 import { generateQRCode, createRegistrationData } from '@/lib/qr-generator'
 import { Calendar, MapPin, Users, Clock, MessageSquare, Download } from 'lucide-react'
 import { CertificateDownload } from '@/components/certificate-download'
@@ -266,9 +266,13 @@ export default function Dashboard() {
   const handleFeedbackSubmit = async (rating: number, comment: string) => {
     if (!feedbackEventId || !user) return
 
+    const authHeaders = await getAuthHeaders()
     const response = await fetch('/api/feedback', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
       body: JSON.stringify({
         event_id: feedbackEventId,
         user_id: user.id,
@@ -451,9 +455,13 @@ export default function Dashboard() {
                                 onClick={async (e) => {
                                   e.stopPropagation()
                                   try {
+                                    const authHeaders = await getAuthHeaders()
                                     const response = await fetch('/api/certificates/generate', {
                                       method: 'POST',
-                                      headers: { 'Content-Type': 'application/json' },
+                                      headers: {
+                                        'Content-Type': 'application/json',
+                                        ...authHeaders,
+                                      },
                                       body: JSON.stringify({ eventId: event.id, userId: user?.id }),
                                     })
                                     if (response.ok) {

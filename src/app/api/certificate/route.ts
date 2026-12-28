@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { requireAuth } from '@/lib/auth-server'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { generateCertificate } from '@/lib/certificate'
 import { sendCertificateEmail } from '@/lib/email-service'
 
@@ -8,13 +9,27 @@ export const runtime = 'nodejs'
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { registration_id, participant_name, participant_email, event_title, event_date } = body
+    const authResult = await requireAuth(request)
+    if ('error' in authResult) {
+      return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+    }
 
-    // Verify registration exists and user attended
-    const { data: registration, error: regError } = await supabase
+    const body = await request.json()
+    const { registration_id } = body
+
+    if (!registration_id) {
+      return NextResponse.json({ error: 'Registration ID is required' }, { status: 400 })
+    }
+
+    const supabaseAdmin = getSupabaseAdmin()
+    if (!supabaseAdmin) {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
+    // Verify registration exists, user owns it (or is admin), and user attended
+    const { data: registration, error: regError } = await supabaseAdmin
       .from('registrations')
-      .select('attended')
+      .select('id, user_id, attended, events(title, date, location), profiles(full_name, email)')
       .eq('id', registration_id)
       .single()
 
@@ -22,34 +37,49 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Registration not found' }, { status: 404 })
     }
 
+    if (registration.user_id !== authResult.user.id && authResult.profile.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     if (!registration.attended) {
       return NextResponse.json({ error: 'Certificate only available for attended events' }, { status: 400 })
     }
 
+    const eventInfo = Array.isArray(registration.events) ? registration.events[0] : registration.events
+    const profileInfo = Array.isArray(registration.profiles) ? registration.profiles[0] : registration.profiles
+
+    const eventTitle = eventInfo?.title ?? 'Event'
+    const eventDate = eventInfo?.date ?? ''
+    const participantName = profileInfo?.full_name ?? authResult.profile.full_name
+    const participantEmail = profileInfo?.email ?? authResult.profile.email
+
     // Generate certificate
     const certificateBuffer = await generateCertificate({
-      participantName: participant_name,
-      eventTitle: event_title,
-      eventDate: event_date,
+      participantName,
+      eventTitle,
+      eventDate,
+      eventLocation: eventInfo?.location,
       certificateId: registration_id
     })
 
-    // Send certificate via email
-    try {
-      await sendCertificateEmail(participant_email, event_title, certificateBuffer)
-    } catch (emailError) {
-      console.error('Error sending certificate email:', emailError)
+    // Send certificate via email to the verified registered user's email
+    if (participantEmail) {
+      try {
+        await sendCertificateEmail(participantEmail, eventTitle, certificateBuffer)
+      } catch {
+        console.error('Error sending certificate email')
+      }
     }
 
     // Return certificate as downloadable file
     return new Response(new Uint8Array(certificateBuffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${event_title}-certificate.pdf"`,
+        'Content-Disposition': `attachment; filename="${eventTitle.replace(/[^a-z0-9]/gi, '-').toLowerCase()}-certificate.pdf"`,
       },
     })
-  } catch (error) {
-    console.error('Error generating certificate:', error)
+  } catch {
+    console.error('Error generating certificate')
     return NextResponse.json({ error: 'Failed to generate certificate' }, { status: 500 })
   }
 }

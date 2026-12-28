@@ -1,6 +1,6 @@
 // Automatic notification triggers for Eventics events
 import { NotificationTemplates } from './notifications'
-import { supabaseAdmin } from './supabase'
+import { getSupabaseAdmin } from './supabase-admin'
 import { sendBulkEmails, EmailData } from './email-service'
 import * as EmailTemplates from './email-templates'
 
@@ -13,6 +13,7 @@ export class NotificationTriggers {
   // Send notification when new event is created (INSTANT)
   static async onEventCreated(eventId: string, eventTitle: string, createdBy: string) {
     try {
+      const supabaseAdmin = getSupabaseAdmin()
       if (!supabaseAdmin) {
         console.error('Supabase admin client not configured')
         return
@@ -83,6 +84,7 @@ export class NotificationTriggers {
   // Send notification when event details are updated (INSTANT)
   static async onEventUpdated(eventId: string, eventTitle: string, changes: string[], createdBy: string) {
     try {
+      const supabaseAdmin = getSupabaseAdmin()
       if (!supabaseAdmin) {
         console.error('Supabase admin client not configured')
         return
@@ -181,6 +183,7 @@ export class NotificationTriggers {
   // Send notification when user registers for event (INSTANT)
   static async onRegistrationConfirmed(userId: string, eventTitle: string, eventId: string, qrCode?: string) {
     try {
+      const supabaseAdmin = getSupabaseAdmin()
       if (!supabaseAdmin) {
         console.error('Supabase admin client not configured')
         return
@@ -227,6 +230,7 @@ export class NotificationTriggers {
   // Send notification when attendance is marked (INSTANT)
   static async onAttendanceMarked(userId: string, eventTitle: string, eventId: string) {
     try {
+      const supabaseAdmin = getSupabaseAdmin()
       if (!supabaseAdmin) {
         console.error('Supabase admin client not configured')
         return
@@ -260,6 +264,7 @@ export class NotificationTriggers {
   // Send notification when certificate is ready (INSTANT)
   static async onCertificateReady(userId: string, eventTitle: string, eventId: string) {
     try {
+      const supabaseAdmin = getSupabaseAdmin()
       if (!supabaseAdmin) {
         console.error('Supabase admin client not configured')
         return
@@ -290,6 +295,7 @@ export class NotificationTriggers {
   // Send event reminder notifications (run daily via cron)
   static async sendEventReminders() {
     try {
+      const supabaseAdmin = getSupabaseAdmin()
       if (!supabaseAdmin) {
         console.error('Supabase admin client not configured')
         return
@@ -357,6 +363,7 @@ export class NotificationTriggers {
     excludeUserIds: string[] = []
   ) {
     try {
+      const supabaseAdmin = getSupabaseAdmin()
       if (!supabaseAdmin) {
         console.error('Supabase admin client not configured')
         return
@@ -404,6 +411,7 @@ export class NotificationTriggers {
   // Send notification when event is cancelled
   static async onEventCancelled(eventId: string, eventTitle: string) {
     try {
+      const supabaseAdmin = getSupabaseAdmin()
       if (!supabaseAdmin) {
         console.error('Supabase admin client not configured')
         return

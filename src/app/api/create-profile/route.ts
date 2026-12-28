@@ -1,15 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { getPublicSupabaseConfig } from '@/lib/env'
 
 export async function POST(request: NextRequest) {
   try {
+    let url: string
+    let anonKey: string
+    try {
+      const cfg = getPublicSupabaseConfig()
+      url = cfg.url
+      anonKey = cfg.anonKey
+    } catch {
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+    }
+
     const cookieStore = await cookies()
-    
-    // Create a Supabase client with cookie access
+
     const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      url,
+      anonKey,
       {
         cookies: {
           getAll() {
@@ -23,7 +33,7 @@ export async function POST(request: NextRequest) {
         },
       }
     )
-    
+
     const body = await request.json()
     const { full_name } = body
 
@@ -59,8 +69,8 @@ export async function POST(request: NextRequest) {
     if (error) throw error
 
     return NextResponse.json(data)
-  } catch (error) {
-    console.error('Error creating profile:', error)
+  } catch {
+    console.error('Error creating profile')
     return NextResponse.json({ error: 'Failed to create profile' }, { status: 500 })
   }
 }
